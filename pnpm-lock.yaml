@@ -220,6 +220,15 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource/instrument-serif':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/inter':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/jetbrains-mono':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@gypsym/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
@@ -550,6 +559,15 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource/instrument-serif@5.3.1':
+    resolution: {integrity: sha512-Z1xRLMeqGfl774ebhwMG7LeOjheQVb/y8vonL7stYirkT/tKA506JJr2Pa0gwHBaiYMMf6CN+cw9bpPhBKdhHQ==}
+
+  '@fontsource/inter@5.3.1':
+    resolution: {integrity: sha512-RaUCOltVCcHt10SO6RK5+93r+TfQkvgqZNetztdxEfEwb/+nLNGrDryDKg3giaDv5w5b9jL3WGFh4PIBUHhRHw==}
+
+  '@fontsource/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-3OfoLKmS/+uhTMWUhJRlrzkw/1L0fFQ76nMa6KEa4XooF2vI1h8kFIf2G7LOt9GMiYnXWHBfFKwDjrpjqy/5bQ==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -4287,6 +4305,12 @@ snapshots:
       react-dom: 18.3.1(react@18.3.1)
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fontsource/instrument-serif@5.3.1': {}
+
+  '@fontsource/inter@5.3.1': {}
+
+  '@fontsource/jetbrains-mono@5.3.1': {}
 
   '@img/colour@1.1.0': {}
 

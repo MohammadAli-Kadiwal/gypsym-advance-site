@@ -504,7 +504,7 @@ export default function UsersAdminPage() {
 
       {/* ── Create User Modal ────────────────────────────────────────────────── */}
       <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
-        <DialogContent className="max-w-lg p-0 overflow-hidden bg-white border border-slate-200">
+        <DialogContent className="max-w-lg p-0 sm:p-0 gap-0 overflow-hidden bg-white border border-slate-200 max-h-[90vh] flex flex-col">
           <div className="flex items-center space-x-3 p-6 border-b border-slate-100">
             <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
               <UserPlus className="h-5 w-5" />
@@ -641,7 +641,7 @@ export default function UsersAdminPage() {
 
       {/* ── Edit User Modal ──────────────────────────────────────────────────── */}
       <Dialog open={editModalOpen} onOpenChange={setEditModalOpen}>
-        <DialogContent className="max-w-lg p-0 overflow-hidden bg-white border border-slate-200 max-h-[90vh] flex flex-col">
+        <DialogContent className="max-w-lg p-0 sm:p-0 gap-0 overflow-hidden bg-white border border-slate-200 max-h-[90vh] flex flex-col">
           {selectedUser && (
             <>
               <div className="flex items-center space-x-3 p-6 border-b border-slate-100 shrink-0">

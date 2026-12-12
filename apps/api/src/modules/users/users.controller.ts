@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Put,
+  Patch,
   Delete,
   Param,
   Body,
@@ -40,6 +41,16 @@ export class UsersController {
 
   @Put(':id')
   async updateUser(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserDto,
+    @Req() req: any
+  ) {
+    const currentUser = req.user;
+    return this.usersService.updateUser(id, dto, currentUser);
+  }
+
+  @Patch(':id')
+  async patchUser(
     @Param('id') id: string,
     @Body() dto: UpdateUserDto,
     @Req() req: any

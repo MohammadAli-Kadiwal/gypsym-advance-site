@@ -100,7 +100,11 @@ export function DataTable<T extends BaseRecord>({
   tabs,
 }: DataTableProps<T>) {
   const { hasPermission, user } = useAuth();
-  const isSuperOrAdmin = !user || user.role === 'SUPER_ADMIN' || user.role === 'ADMIN';
+  const isSuperOrAdmin =
+    !user ||
+    user.role === 'SUPER_ADMIN' ||
+    user.role === 'SYSTEM_ADMIN' ||
+    user.role === 'ADMIN';
   const canMutate = isSuperOrAdmin || hasPermission(requiredPermission);
   const canDelete = isSuperOrAdmin || hasPermission('content:delete') || hasPermission('*');
 

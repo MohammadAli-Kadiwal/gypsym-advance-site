@@ -5,10 +5,56 @@ import { useRouter, usePathname } from 'next/navigation';
 import { getAuthToken } from './api';
 import { authService } from '@/services/auth.service';
 
-export type RoleType = 'SUPER_ADMIN' | 'ADMIN' | 'EDITOR' | 'AUTHOR' | 'VIEWER';
+export type RoleType =
+  | 'SUPER_ADMIN'
+  | 'SYSTEM_ADMIN'
+  | 'CONTENT_EDITOR'
+  | 'RECRUITER'
+  | 'AUDITOR'
+  | 'ADMIN'
+  | 'EDITOR'
+  | 'AUTHOR'
+  | 'VIEWER';
 
 export const ROLE_PERMISSIONS: Record<RoleType, string[]> = {
   SUPER_ADMIN: ['*'],
+  SYSTEM_ADMIN: [
+    'content:read',
+    'content:write',
+    'content:delete',
+    'content:publish',
+    'media:read',
+    'media:write',
+    'media:delete',
+    'site:read',
+    'site:write',
+    'users:read',
+    'users:write',
+    'audit:read',
+  ],
+  CONTENT_EDITOR: [
+    'content:read',
+    'content:write',
+    'content:delete',
+    'content:publish',
+    'media:read',
+    'media:write',
+    'media:delete',
+    'site:read',
+  ],
+  RECRUITER: [
+    'content:read',
+    'careers:read',
+    'careers:write',
+    'careers:delete',
+    'media:read',
+  ],
+  AUDITOR: [
+    'content:read',
+    'media:read',
+    'site:read',
+    'audit:read',
+  ],
   ADMIN: [
     'content:read',
     'content:write',
@@ -26,6 +72,7 @@ export const ROLE_PERMISSIONS: Record<RoleType, string[]> = {
   EDITOR: [
     'content:read',
     'content:write',
+    'content:delete',
     'content:publish',
     'media:read',
     'media:write',
@@ -263,12 +310,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     (requiredPermission: string): boolean => {
       if (!user) return false;
       if (user.role === 'SUPER_ADMIN') return true;
-      if (user.permissions?.includes('*')) return true;
-      if (user.permissions?.includes(requiredPermission)) return true;
+
+      const roleDefaults = ROLE_PERMISSIONS[user.role as RoleType] || [];
+      const effectivePerms = Array.from(new Set([...(user.permissions || []), ...roleDefaults]));
+
+      if (effectivePerms.includes('*')) return true;
+      if (effectivePerms.includes(requiredPermission)) return true;
 
       // Wildcard check like "content:*"
       const [domain] = requiredPermission.split(':');
-      if (domain && user.permissions?.includes(`${domain}:*`)) return true;
+      if (domain && effectivePerms.includes(`${domain}:*`)) return true;
+
+      // Map DB dot-separated permissions (e.g. cms.pages.manage, dam.media.upload)
+      if (domain === 'content' && effectivePerms.some((p) => p.startsWith('cms.'))) return true;
+      if (domain === 'media' && effectivePerms.some((p) => p.startsWith('dam.'))) return true;
+      if (domain === 'site' && effectivePerms.some((p) => p.startsWith('settings.'))) return true;
+      if (domain === 'users' && effectivePerms.some((p) => p.startsWith('iam.users'))) return true;
+      if (domain === 'audit' && effectivePerms.some((p) => p.startsWith('iam.audit'))) return true;
 
       return false;
     },
