@@ -23,6 +23,7 @@ import {
 import { settingsService } from '@/services/settings.service';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { AdminContentContainer, AdminPageHeader, AdminPageLoadingState } from '@/components/layout/admin-page';
 
@@ -459,31 +460,20 @@ export default function SeasonalEffectsPage() {
         }
         actions={
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={config.enabled}
-              onClick={() =>
-                setConfig((prev) => ({
-                  ...prev,
-                  enabled: !prev.enabled,
-                  activeEffect: !prev.enabled && prev.activeEffect === 'none' ? 'winter' : prev.activeEffect,
-                }))
-              }
-              className="inline-flex items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors hover:bg-muted/40"
-            >
-              <span
-                className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors"
-                style={{ backgroundColor: config.enabled ? activeUiHex : '#cbd5e1' }}
-              >
-                <span
-                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
-                    config.enabled ? 'translate-x-4.5' : 'translate-x-1'
-                  }`}
-                />
-              </span>
+            <label className="inline-flex items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors hover:bg-muted/40">
+              <Switch
+                checked={config.enabled}
+                onCheckedChange={(checked) =>
+                  setConfig((prev) => ({
+                    ...prev,
+                    enabled: checked,
+                    activeEffect: checked && prev.activeEffect === 'none' ? 'winter' : prev.activeEffect,
+                  }))
+                }
+                style={config.enabled ? { backgroundColor: activeUiHex } : undefined}
+              />
               <span>{config.enabled ? 'Enabled' : 'Disabled'}</span>
-            </button>
+            </label>
 
             <Button
               type="button"
@@ -722,11 +712,10 @@ export default function SeasonalEffectsPage() {
                   <div className="text-xs font-semibold">Ambient Top Frost / Glow</div>
                   <div className="text-[11px] text-muted-foreground">Subtle seasonal gradient accent</div>
                 </div>
-                <input
-                  type="checkbox"
+                <Switch
                   checked={config.showDecorations}
-                  onChange={(e) => setConfig((prev) => ({ ...prev, showDecorations: e.target.checked }))}
-                  className="h-4 w-4 accent-primary"
+                  onCheckedChange={(checked) => setConfig((prev) => ({ ...prev, showDecorations: checked }))}
+                  style={config.showDecorations ? { backgroundColor: activeUiHex } : undefined}
                 />
               </label>
 
@@ -735,11 +724,10 @@ export default function SeasonalEffectsPage() {
                   <div className="text-xs font-semibold">Disable on Mobile</div>
                   <div className="text-[11px] text-muted-foreground">Hide effect below 768px width</div>
                 </div>
-                <input
-                  type="checkbox"
+                <Switch
                   checked={config.disableOnMobile}
-                  onChange={(e) => setConfig((prev) => ({ ...prev, disableOnMobile: e.target.checked }))}
-                  className="h-4 w-4 accent-primary"
+                  onCheckedChange={(checked) => setConfig((prev) => ({ ...prev, disableOnMobile: checked }))}
+                  style={config.disableOnMobile ? { backgroundColor: activeUiHex } : undefined}
                 />
               </label>
             </div>
