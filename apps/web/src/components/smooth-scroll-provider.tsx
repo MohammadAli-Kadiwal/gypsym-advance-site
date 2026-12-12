@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { usePathname } from 'next/navigation';
-import Lenis from 'lenis';
+import type Lenis from 'lenis';
 
 interface SmoothScrollContextType {
   lenis: Lenis | null;
@@ -21,60 +21,69 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
   const lenisRef = React.useRef<Lenis | null>(null);
 
   React.useEffect(() => {
-    // Respect reduced-motion preferences
+    // Respect reduced-motion preferences and use native hardware scrolling on mobile/touch devices
     if (typeof window === 'undefined') return;
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (mediaQuery.matches) return;
+    const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    if (mediaQuery.matches || isCoarsePointer || window.innerWidth < 1024) return;
 
-    // Initialize Lenis smooth scroll instance
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      orientation: 'vertical',
-      gestureOrientation: 'vertical',
-      smoothWheel: true,
-      wheelMultiplier: 1,
-      touchMultiplier: 1.6,
-      autoResize: true,
+    let isDisposed = false;
+    let rafId = 0;
+    let handleResize: (() => void) | null = null;
+    let handleAnchorClick: ((e: MouseEvent) => void) | null = null;
+
+    // Dynamically import Lenis only on desktop viewports so mobile saves JS & rAF overhead
+    import('lenis').then(({ default: LenisCtor }) => {
+      if (isDisposed) return;
+
+      const lenis = new LenisCtor({
+        duration: 1.2,
+        easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        orientation: 'vertical',
+        gestureOrientation: 'vertical',
+        smoothWheel: true,
+        wheelMultiplier: 1,
+        touchMultiplier: 1.6,
+        autoResize: true,
+      });
+
+      lenisRef.current = lenis;
+      (window as any).lenis = lenis;
+
+      function raf(time: number) {
+        if (isDisposed) return;
+        lenis.raf(time);
+        rafId = requestAnimationFrame(raf);
+      }
+      rafId = requestAnimationFrame(raf);
+
+      handleResize = () => {
+        lenis.resize();
+      };
+      window.addEventListener('resize', handleResize, { passive: true });
+
+      handleAnchorClick = (e: MouseEvent) => {
+        const target = (e.target as HTMLElement)?.closest('a');
+        if (!target) return;
+        const href = target.getAttribute('href');
+        if (href && href.startsWith('#') && href.length > 1) {
+          const id = href.slice(1);
+          const element = document.getElementById(id) || document.querySelector(href);
+          if (element) {
+            e.preventDefault();
+            lenis.scrollTo(element as HTMLElement, { offset: -20, duration: 1.2 });
+          }
+        }
+      };
+      document.addEventListener('click', handleAnchorClick);
     });
 
-    lenisRef.current = lenis;
-    (window as any).lenis = lenis;
-
-    let rafId: number;
-    function raf(time: number) {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    }
-    rafId = requestAnimationFrame(raf);
-
-    // Keep Lenis updated on window resize
-    const handleResize = () => {
-      lenis.resize();
-    };
-    window.addEventListener('resize', handleResize);
-
-    // Intercept in-page hash links (e.g. href="#portfolio-grid", href="#contact-inquiry") for butter-smooth scrolling
-    const handleAnchorClick = (e: MouseEvent) => {
-      const target = (e.target as HTMLElement)?.closest('a');
-      if (!target) return;
-      const href = target.getAttribute('href');
-      if (href && href.startsWith('#') && href.length > 1) {
-        const id = href.slice(1);
-        const element = document.getElementById(id) || document.querySelector(href);
-        if (element) {
-          e.preventDefault();
-          lenis.scrollTo(element as HTMLElement, { offset: -20, duration: 1.2 });
-        }
-      }
-    };
-    document.addEventListener('click', handleAnchorClick);
-
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', handleResize);
-      document.removeEventListener('click', handleAnchorClick);
-      lenis.destroy();
+      isDisposed = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (handleResize) window.removeEventListener('resize', handleResize);
+      if (handleAnchorClick) document.removeEventListener('click', handleAnchorClick);
+      lenisRef.current?.destroy();
       lenisRef.current = null;
       delete (window as any).lenis;
     };

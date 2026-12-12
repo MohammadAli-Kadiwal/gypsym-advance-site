@@ -79,3 +79,5 @@ Thumbs.db
 .chrome_tmp/
 tmp/
 temp/
+
+*.zip

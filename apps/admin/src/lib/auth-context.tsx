@@ -57,13 +57,22 @@ export interface AdminUser {
   permissions: string[];
 }
 
+interface LoginResult {
+  success: boolean;
+  requiresTwoFactor?: boolean;
+  challengeToken?: string;
+  emailMasked?: string;
+  error?: string;
+}
+
 interface AuthContextType {
   user: AdminUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   theme: 'dark' | 'light';
   toggleTheme: () => void;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, password: string) => Promise<LoginResult>;
+  verifyLogin2fa: (challengeToken: string, otp: string) => Promise<LoginResult>;
   logout: () => Promise<void>;
   hasPermission: (permission: string) => boolean;
 }
@@ -171,11 +180,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [pathname, router]);
 
-  // Authenticate against NestJS /auth/login endpoint
+  const persistAuthSession = React.useCallback((token: string, loggedUser: AdminUser) => {
+    document.cookie = `gypsym_admin_token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
+    localStorage.setItem('gypsym_admin_token', token);
+    localStorage.setItem('gypsym_admin_user', JSON.stringify(loggedUser));
+    setUser(loggedUser);
+  }, []);
+
+  // Authenticate against NestJS /auth/login endpoint (initiates 2FA Email OTP)
   const login = React.useCallback(
-    async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+    async (email: string, password: string): Promise<LoginResult> => {
       try {
         const res = await authService.login({ email, password });
+
+        if ((res as any)?.requiresTwoFactor && (res as any)?.challengeToken) {
+          return {
+            success: true,
+            requiresTwoFactor: true,
+            challengeToken: (res as any).challengeToken,
+            emailMasked: (res as any).emailMasked,
+          };
+        }
 
         const token = (res as any)?.token;
         const loggedUser: AdminUser = (res as any)?.user;
@@ -184,12 +209,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return { success: false, error: 'Authentication failed. No access token returned.' };
         }
 
-        // Set persistent 7-day cookie
-        document.cookie = `gypsym_admin_token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
-        localStorage.setItem('gypsym_admin_token', token);
-        localStorage.setItem('gypsym_admin_user', JSON.stringify(loggedUser));
-
-        setUser(loggedUser);
+        persistAuthSession(token, loggedUser);
         return { success: true };
       } catch (err: any) {
         return {
@@ -198,7 +218,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
       }
     },
-    []
+    [persistAuthSession]
+  );
+
+  // Verify 6-digit Email 2FA OTP to complete login
+  const verifyLogin2fa = React.useCallback(
+    async (challengeToken: string, otp: string): Promise<LoginResult> => {
+      try {
+        const res = await authService.verifyLogin2fa(challengeToken, otp);
+        const token = (res as any)?.token;
+        const loggedUser: AdminUser = (res as any)?.user;
+
+        if (!token || !loggedUser) {
+          return { success: false, error: '2FA verification failed. No access token returned.' };
+        }
+
+        persistAuthSession(token, loggedUser);
+        return { success: true };
+      } catch (err: any) {
+        return {
+          success: false,
+          error: err?.message || 'Invalid or expired 6-digit verification code.',
+        };
+      }
+    },
+    [persistAuthSession]
   );
 
   // Sign out and revoke session
@@ -240,6 +284,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         theme,
         toggleTheme,
         login,
+        verifyLogin2fa,
         logout,
         hasPermission,
       }}

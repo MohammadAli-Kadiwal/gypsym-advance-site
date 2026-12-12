@@ -24,6 +24,7 @@ import { BookingsModule } from './modules/bookings/bookings.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { SeoModule } from './modules/seo/seo.module';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { MemoryCacheModule } from './common/cache/memory-cache.module';
 
 @Module({
@@ -75,6 +76,7 @@ import { MemoryCacheModule } from './common/cache/memory-cache.module';
     UsersModule,
     SeoModule,
     CmsModule,
+    AnalyticsModule,
   ],
 })
 export class AppModule implements NestModule {

@@ -31,6 +31,8 @@ import {
   UserCheck,
   Calculator,
   Image as ImageIcon,
+  Activity,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth, RoleType } from '@/lib/auth-context';
 import { useSidebar } from '@/lib/sidebar-context';
@@ -155,6 +157,11 @@ export function Sidebar() {
           icon: Palette,
         },
         {
+          label: 'Seasonal Effects',
+          href: '/site/seasonal-effects',
+          icon: Sparkles,
+        },
+        {
           label: 'Navigation',
           href: '/site/navigation',
           icon: Sliders,
@@ -224,6 +231,12 @@ export function Sidebar() {
     {
       title: 'SYSTEM',
       items: [
+        {
+          label: 'Performance & Vitals',
+          href: '/system/performance',
+          icon: Activity,
+          allowedRoles: ['SUPER_ADMIN', 'ADMIN'],
+        },
         {
           label: 'Notification Center',
           href: '/system/notifications',

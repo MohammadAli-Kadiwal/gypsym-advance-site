@@ -306,6 +306,23 @@ export class CmsController {
     return this.cmsService.getSiteSettings();
   }
 
+  @Get('settings/seasonal-effects')
+  async getSeasonalEffectSettings() {
+    return this.cmsService.getSeasonalEffectSettings();
+  }
+
+  @Put('settings/seasonal-effects')
+  @UseGuards(AuthGuard)
+  async updateSeasonalEffectSettings(@Body() body: any): Promise<any> {
+    return this.cmsService.updateSeasonalEffectSettings(body);
+  }
+
+  @Patch('settings/seasonal-effects')
+  @UseGuards(AuthGuard)
+  async patchSeasonalEffectSettings(@Body() body: any): Promise<any> {
+    return this.cmsService.updateSeasonalEffectSettings(body);
+  }
+
   @Get('settings/seo')
   async getSeoSettings() {
     return this.cmsService.getSeoSettings();

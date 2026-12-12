@@ -56,7 +56,7 @@ export function BrandLogoCard({
         rel: 'noopener noreferrer',
         'aria-label': `Visit ${item.name} website`,
       }
-    : { 'aria-label': item.name };
+    : {};
 
   const logoFilterClass =
     logoStyle === 'original'
@@ -99,6 +99,8 @@ export function BrandLogoCard({
           <img
             src={resolvedLogoUrl}
             alt={item.name}
+            width={140}
+            height={36}
             className={`w-auto h-auto ${logoMaxHeight} max-w-[88%] object-contain select-none transition-all duration-300 [mix-blend-mode:multiply] dark:[mix-blend-mode:screen] ${logoFilterClass} ${
               hoverEffect && !prefersReducedMotion ? 'group-hover:scale-105' : ''
             }`}

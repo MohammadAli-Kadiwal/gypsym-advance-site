@@ -28,18 +28,37 @@ export class AuthController {
   async login(
     @Body() dto: LoginDto,
     @Req() req: Request,
-    @Res({ passthrough: true }) res: Response
   ) {
     const ipAddress = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress;
     const userAgent = req.headers['user-agent'] as string;
 
     const result = await this.authService.login(dto, { ipAddress, userAgent });
+
+    return {
+      success: true,
+      ...result,
+    };
+  }
+
+  @Post('login/verify-2fa')
+  @HttpCode(HttpStatus.OK)
+  async verifyLogin2fa(
+    @Body() body: { challengeToken: string; otp: string },
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response
+  ) {
+    const ipAddress = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress;
+    const userAgent = req.headers['user-agent'] as string;
+
+    const result = await this.authService.verifyLogin2fa(body.challengeToken, body.otp, {
+      ipAddress,
+      userAgent,
+    });
     const sessionDays = result.sessionExpiryDays || 7;
     const maxAgeMs = sessionDays * 24 * 60 * 60 * 1000;
 
-    // Set secure auth cookie for same-domain or localhost Next.js app
     res.cookie('gypsym_admin_token', result.token, {
-      httpOnly: false, // allow reading by client middleware / fetch
+      httpOnly: false,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
@@ -50,6 +69,43 @@ export class AuthController {
       success: true,
       ...result,
     };
+  }
+
+  @Post('login/resend-2fa')
+  @HttpCode(HttpStatus.OK)
+  async resendLogin2fa(
+    @Body('challengeToken') challengeToken: string,
+    @Req() req: Request,
+  ) {
+    const ipAddress = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress;
+    const userAgent = req.headers['user-agent'] as string;
+    const result = await this.authService.resendLogin2fa(challengeToken, { ipAddress, userAgent });
+    return {
+      success: true,
+      ...result,
+    };
+  }
+
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  async forgotPassword(
+    @Body('email') email: string,
+    @Req() req: Request,
+  ) {
+    const ipAddress = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress;
+    const userAgent = req.headers['user-agent'] as string;
+    return this.authService.requestPasswordReset(email, { ipAddress, userAgent });
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  async resetPassword(
+    @Body() body: { email: string; otp: string; newPassword: string },
+    @Req() req: Request,
+  ) {
+    const ipAddress = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress;
+    const userAgent = req.headers['user-agent'] as string;
+    return this.authService.resetPasswordWithOtp(body, { ipAddress, userAgent });
   }
 
   @Get('security-settings')

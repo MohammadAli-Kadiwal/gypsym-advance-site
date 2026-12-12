@@ -165,6 +165,7 @@ model User {
   notifications         Notification[]      @relation("UserNotifications")
   updatedSiteSettings   SiteSetting[]       @relation("SettingUpdater")
   updatedBrandSettings  BrandSetting[]      @relation("BrandUpdater")
+  otpChallenges         AdminOtpChallenge[]
 
   @@index([email])
   @@index([isActive])
@@ -1151,4 +1152,53 @@ model Booking {
   @@index([email])
   @@index([utcStartTime])
   @@map("bookings")
+}
+
+// -------------------------------------------------------------
+// CORE WEB VITALS & PWA PERFORMANCE TELEMETRY
+// -------------------------------------------------------------
+
+model WebVitalMetric {
+  id             String   @id @default(uuid()) @db.Uuid
+  metricName     String   @map("metric_name") @db.VarChar(20)
+  value          Float
+  rating         String   @db.VarChar(25)
+  delta          Float?
+  metricId       String?  @map("metric_id") @db.VarChar(100)
+  pageUrl        String   @map("page_url") @db.VarChar(500)
+  navigationType String?  @map("navigation_type") @db.VarChar(40)
+  deviceType     String   @default("desktop") @map("device_type") @db.VarChar(20)
+  connectionType String?  @map("connection_type") @db.VarChar(30)
+  cacheStatus    String?  @map("cache_status") @db.VarChar(30)
+  swVersion      String?  @map("sw_version") @db.VarChar(40)
+  appVersion     String?  @map("app_version") @db.VarChar(40)
+  pwaInstalled   Boolean  @default(false) @map("pwa_installed")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([metricName, createdAt])
+  @@index([pageUrl, metricName])
+  @@index([deviceType, metricName])
+  @@index([createdAt])
+  @@map("web_vital_metrics")
+}
+
+// -------------------------------------------------------------
+// ADMIN 2FA & PASSWORD RESET EMAIL OTP CHALLENGES
+// -------------------------------------------------------------
+
+model AdminOtpChallenge {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose    String    @db.VarChar(30)
+  codeHash   String    @map("code_hash") @db.VarChar(255)
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz
+  ipAddress  String?   @map("ip_address") @db.VarChar(45)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId, purpose, expiresAt])
+  @@index([createdAt])
+  @@map("admin_otp_challenges")
 }

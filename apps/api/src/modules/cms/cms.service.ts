@@ -2912,6 +2912,77 @@ export class CmsService implements OnModuleInit {
     return this.updateSiteSetting('seo:defaults', data, 'seo', true);
   }
 
+  async getSeasonalEffectSettings(): Promise<any> {
+    const setting = await this.prisma.siteSetting.findUnique({
+      where: { key: 'site:seasonal_effect' },
+    });
+
+    const defaults = {
+      enabled: false,
+      activeEffect: 'winter',
+      intensity: 'moderate',
+      speed: 'normal',
+      colorPreset: 'theme',
+      customColor: '#38bdf8',
+      showDecorations: true,
+      disableOnMobile: false,
+    };
+
+    if (!setting || typeof setting.value !== 'object' || setting.value === null) {
+      return defaults;
+    }
+
+    return {
+      ...defaults,
+      ...(setting.value as Record<string, any>),
+    };
+  }
+
+  async updateSeasonalEffectSettings(data: any): Promise<any> {
+    const allowedEffects = [
+      'none',
+      'winter',
+      'christmas',
+      'new_year',
+      'diwali',
+      'halloween',
+      'spring',
+      'autumn',
+    ];
+    const allowedIntensities = ['subtle', 'moderate', 'festive'];
+    const allowedSpeeds = ['slow', 'normal', 'brisk'];
+    const allowedColorPresets = ['theme', 'icy', 'gold', 'emerald', 'rose', 'custom'];
+
+    const activeEffect = allowedEffects.includes(data?.activeEffect)
+      ? data.activeEffect
+      : 'winter';
+    const intensity = allowedIntensities.includes(data?.intensity)
+      ? data.intensity
+      : 'moderate';
+    const speed = allowedSpeeds.includes(data?.speed) ? data.speed : 'normal';
+    const colorPreset = allowedColorPresets.includes(data?.colorPreset)
+      ? data.colorPreset
+      : 'theme';
+    const customColor =
+      typeof data?.customColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(data.customColor.trim())
+        ? data.customColor.trim()
+        : '#38bdf8';
+
+    const sanitized = {
+      enabled: Boolean(data?.enabled) && activeEffect !== 'none',
+      activeEffect,
+      intensity,
+      speed,
+      colorPreset,
+      customColor,
+      showDecorations: data?.showDecorations !== false,
+      disableOnMobile: Boolean(data?.disableOnMobile),
+    };
+
+    await this.updateSiteSetting('site:seasonal_effect', sanitized, 'appearance', true);
+    return sanitized;
+  }
+
   // 8.1 Custom Scripts & Analytics (Google Analytics, GTM, Meta Pixel, Custom Head/Body Code)
   async getScriptSettings(): Promise<any> {
     const setting = await this.prisma.siteSetting.findUnique({

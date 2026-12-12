@@ -88,9 +88,11 @@ pnpm install
 # ------------------------------------------------------------------------------
 echo -e "\n${BOLD}${BLUE}[4/6] Building required workspace modules & Prisma client...${RESET}"
 
-# 1. Prisma generate
+# 1. Prisma generate & schema sync
 echo -e "   Generating Prisma Client..."
 pnpm --filter @gypsym/database run db:generate || pnpm --filter @gypsym/database exec prisma generate || npx prisma@5.22.0 generate --schema=packages/database/prisma/schema.prisma
+echo -e "   Syncing database schema..."
+pnpm --filter @gypsym/database run db:push || true
 
 # 2. Database package build (generates @gypsym/database typings and compiled exports)
 echo -e "   Building @gypsym/database..."

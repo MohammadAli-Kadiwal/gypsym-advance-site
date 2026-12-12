@@ -40,6 +40,7 @@ function getActivePageName(path: string): { title: string; section?: string } {
   if (path.startsWith('/media')) return { title: 'Media Library', section: 'Content' };
   if (path.startsWith('/tools/roi-calculator')) return { title: 'ROI Calculator Tool', section: 'Tools & Labs' };
   if (path.startsWith('/site/branding')) return { title: 'Branding & Colors', section: 'Site & Branding' };
+  if (path.startsWith('/site/seasonal-effects')) return { title: 'Seasonal & Festival Effects', section: 'Site & Branding' };
   if (path.startsWith('/site/navigation')) return { title: 'Navigation & Header', section: 'Site & Branding' };
   if (path.startsWith('/site/seo')) return { title: 'SEO & Discoverability', section: 'Site & Branding' };
   if (path.startsWith('/site/socials')) return { title: 'Social Profiles', section: 'Site & Branding' };
@@ -47,6 +48,7 @@ function getActivePageName(path: string): { title: string; section?: string } {
   if (path.startsWith('/editorial/blog')) return { title: 'Blog Posts', section: 'Editorial' };
   if (path.startsWith('/content/portfolio')) return { title: 'Portfolio Projects', section: 'Content' };
   if (path.startsWith('/content/services')) return { title: 'Services', section: 'Content' };
+  if (path.startsWith('/system/performance')) return { title: 'Performance & Core Web Vitals', section: 'System' };
   if (path.startsWith('/system/notifications')) return { title: 'Notification Center', section: 'System' };
   if (path.startsWith('/system/users')) return { title: 'Users & Roles', section: 'System' };
 

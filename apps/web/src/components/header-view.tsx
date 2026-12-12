@@ -413,8 +413,15 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
                       <Link
                         href={item.url}
                         id={`nav-link-${item.label.toLowerCase().replace(/\s+/g, '-')}`}
-                        onClick={() => {
-                          setActiveMegaMenu(null);
+                        aria-expanded={hasMega ? isMenuOpen : undefined}
+                        onClick={(e) => {
+                          if (hasMega) {
+                            e.preventDefault();
+                            if (timeoutRef.current) clearTimeout(timeoutRef.current);
+                            setActiveMegaMenu(isMenuOpen ? null : item.id);
+                          } else {
+                            setActiveMegaMenu(null);
+                          }
                         }}
                         className={`text-[13.5px] lg:text-[14.5px] transition-all inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full ${
                           isActive

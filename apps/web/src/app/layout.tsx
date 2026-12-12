@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import dynamic from 'next/dynamic';
 import { Inter, Instrument_Serif, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
@@ -38,12 +38,41 @@ const GlobalWebsiteLoader = dynamic(
   { ssr: false }
 );
 
+const PwaManager = dynamic(
+  () => import('@/components/pwa/pwa-manager').then((mod) => mod.PwaManager),
+  { ssr: false }
+);
+
+const WebVitalsReporter = dynamic(
+  () => import('@/components/pwa/web-vitals-reporter').then((mod) => mod.WebVitalsReporter),
+  { ssr: false }
+);
+
+const SeasonalEffectsOverlay = dynamic(
+  () =>
+    import('@/components/seasonal/seasonal-effects-overlay').then(
+      (mod) => mod.SeasonalEffectsOverlay
+    ),
+  { ssr: false }
+);
+
 import { DynamicBrandStyleTag } from '@/components/branding-provider';
 import { SmoothScrollProvider } from '@/components/smooth-scroll-provider';
 import { RouteProgressBar } from '@/components/motion';
-import { getHeaderData, getScriptSettings, getPublicGlobalSeo } from '@/lib/api';
+import {
+  getHeaderData,
+  getScriptSettings,
+  getPublicGlobalSeo,
+  getSeasonalEffectSettings,
+} from '@/lib/api';
 import { ScriptInjector } from '@/components/script-injector';
 import { getSiteUrl } from '@/lib/site-url';
+
+export const viewport: Viewport = {
+  themeColor: '#0f172a',
+  width: 'device-width',
+  initialScale: 1,
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await getPublicGlobalSeo().catch(() => null);
@@ -93,9 +122,20 @@ export async function generateMetadata(): Promise<Metadata> {
             ? 'image/svg+xml'
             : 'image/x-icon',
         },
+        {
+          url: '/icons/icon-192x192.png',
+          sizes: '192x192',
+          type: 'image/png',
+        },
       ],
       shortcut: seo?.favicon || '/favicon.ico',
-      apple: seo?.favicon || '/favicon.ico',
+      apple: '/icons/apple-touch-icon.png',
+    },
+    manifest: '/manifest.webmanifest',
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: 'black-translucent',
+      title: siteName,
     },
     robots: seo?.robotsIndex === false ? { index: false, follow: false } : { index: true, follow: true },
     verification: {
@@ -113,10 +153,11 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [headerData, scriptSettings, globalSeo] = await Promise.all([
+  const [headerData, scriptSettings, globalSeo, seasonalEffects] = await Promise.all([
     getHeaderData(),
     getScriptSettings().catch(() => null),
     getPublicGlobalSeo().catch(() => null),
+    getSeasonalEffectSettings().catch(() => null),
   ]);
 
   const companyName = globalSeo?.organizationName || headerData.branding?.companyName || 'Gypsym Technology';
@@ -196,6 +237,9 @@ export default async function RootLayout({
             <main className="flex-1">{children}</main>
             <Footer />
             <SearchModal />
+            <SeasonalEffectsOverlay config={seasonalEffects} />
+            <PwaManager />
+            <WebVitalsReporter />
           </SmoothScrollProvider>
         </ThemeProvider>
       </body>

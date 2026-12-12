@@ -96,6 +96,24 @@ export const getScriptSettings = cache(async (): Promise<any | null> => {
 });
 
 /**
+ * Fetch dynamic seasonal & festival visual effect configuration.
+ */
+export const getSeasonalEffectSettings = cache(async (): Promise<any | null> => {
+  try {
+    const res = await fetch(`${getBaseUrl()}/settings/seasonal-effects`, {
+      next: { tags: ['seasonal-effect'], revalidate: 10 },
+    });
+    if (!res.ok) {
+      return null;
+    }
+    const json = await res.json();
+    return json?.data || json || null;
+  } catch {
+    return null;
+  }
+});
+
+/**
  * Fetch consolidated Header data (Branding, Navigation, Header Configuration)
  */
 export const getHeaderData = cache(async (): Promise<HeaderDataDto> => {

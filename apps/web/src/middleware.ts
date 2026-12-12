@@ -22,6 +22,7 @@ async function fetchActiveRedirects(apiUrl: string): Promise<RedirectItem[]> {
   try {
     const res = await fetch(`${apiUrl}/seo/public/redirects`, {
       next: { revalidate: 30 },
+      signal: AbortSignal.timeout(1500),
     });
     if (res.ok) {
       const data = await res.json();
@@ -38,10 +39,14 @@ async function fetchActiveRedirects(apiUrl: string): Promise<RedirectItem[]> {
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
-  // Ignore static assets, next internal files, and api requests
+  // Ignore static assets, PWA endpoints, next internal files, and api requests
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
+    pathname.startsWith('/icons') ||
+    pathname === '/offline' ||
+    pathname === '/sw.js' ||
+    pathname === '/manifest.webmanifest' ||
     pathname.includes('.') ||
     pathname.startsWith('/favicon')
   ) {

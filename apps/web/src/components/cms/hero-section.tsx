@@ -15,6 +15,8 @@ import { renderTitleWithHighlight } from '@/lib/render-title-highlight';
 import { ScrollReveal } from '@/components/motion';
 import { parseVideoUrl } from '@/lib/video-url';
 
+const failedVideoUrls = new Set<string>();
+
 interface HeroSectionProps {
   section: PageSectionDto;
 }
@@ -23,6 +25,15 @@ export function HeroSection({ section }: HeroSectionProps) {
   const payload = (section.contentPayload as HeroPayload) || {};
   const [videoOpen, setVideoOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
+  const bgVideoUrl = payload.backgroundMedia?.videoUrl || '';
+  const [videoFailed, setVideoFailed] = React.useState(() =>
+    bgVideoUrl ? failedVideoUrls.has(bgVideoUrl) : false
+  );
+
+  const markVideoFailed = React.useCallback(() => {
+    if (bgVideoUrl) failedVideoUrls.add(bgVideoUrl);
+    setVideoFailed(true);
+  }, [bgVideoUrl]);
 
   React.useEffect(() => {
     setMounted(true);
@@ -56,30 +67,32 @@ export function HeroSection({ section }: HeroSectionProps) {
         className="relative isolate w-full rounded-[18px] sm:rounded-[22px] md:rounded-[28px] overflow-hidden flex flex-col shadow-sm border border-neutral-200/50"
         style={{ minHeight: 'calc(100dvh - clamp(10px, 2vw, 16px) - 16px)', height: 'calc(100dvh - clamp(10px, 2vw, 16px) - 16px)' }}
       >
-        {/* 1. Daylight Background Video / Image & Light Overlay */}
-        <div className="absolute inset-0 z-0 overflow-hidden">
-          {bg?.videoUrl ? (
-            <video
-              autoPlay
-              loop
-              muted
-              playsInline
-              preload="metadata"
-              poster={bg.desktopImageUrl}
-              className="absolute inset-0 w-full h-full object-cover pointer-events-none scale-105 animate-in fade-in duration-700"
-            >
-              <source src={bg.videoUrl} type="video/mp4" />
-            </video>
-          ) : bg?.desktopImageUrl ? (
+        {/* 1. Daylight Background Image (Immediate LCP) + Optional Video Layer */}
+        <div className="absolute inset-0 z-0 overflow-hidden bg-neutral-950">
+          {bg?.desktopImageUrl ? (
             <Image
               src={bg.desktopImageUrl}
               alt="Hero Background"
               fill
               priority
-              quality={85}
-              className="object-cover object-center scale-105 animate-in fade-in duration-1000"
+              quality={80}
+              className="object-cover object-center scale-105"
               sizes="100vw"
             />
+          ) : null}
+          {mounted && bg?.videoUrl && !videoFailed ? (
+            <video
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="none"
+              poster={bg.desktopImageUrl}
+              onError={markVideoFailed}
+              className="absolute inset-0 w-full h-full object-cover pointer-events-none scale-105"
+            >
+              <source src={bg.videoUrl} type="video/mp4" onError={markVideoFailed} />
+            </video>
           ) : null}
 
           {/* Daylight 35% Overlay */}
@@ -218,7 +231,7 @@ export function HeroSection({ section }: HeroSectionProps) {
 
                   // Build base set with at least 15 items so one half comfortably spans any widescreen display
                   let baseSet = [...clientList];
-                  while (baseSet.length < 15) {
+                  while (baseSet.length < 8) {
                     baseSet = [...baseSet, ...clientList];
                   }
                   // Duplicate baseSet exactly once to form the 2 identical halves: [half1, half2]
@@ -240,10 +253,15 @@ export function HeroSection({ section }: HeroSectionProps) {
                               key={`client-${idx}`}
                               src={client.logoUrl}
                               alt={client.name}
+                              width={140}
+                              height={48}
                               className="h-9 sm:h-11 lg:h-12 max-w-[130px] sm:max-w-[155px] lg:max-w-[175px] w-auto object-contain select-none opacity-85 hover:opacity-100 transition-opacity duration-200 shrink-0"
-                              loading="eager"
+                              loading="lazy"
                               decoding="async"
                               draggable={false}
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).style.display = 'none';
+                              }}
                             />
                           ) : (
                             <span

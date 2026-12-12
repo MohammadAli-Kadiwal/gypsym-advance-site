@@ -105,4 +105,13 @@ export const settingsService = {
   async updateFooter(data: any): Promise<any> {
     return api.patch<any>('/footer', data);
   },
+
+  // 11. Seasonal & Festival Effects
+  async getSeasonalEffects(): Promise<any> {
+    return api.get<any>('/settings/seasonal-effects');
+  },
+
+  async updateSeasonalEffects(data: any): Promise<any> {
+    return api.put<any>('/settings/seasonal-effects', data);
+  },
 };

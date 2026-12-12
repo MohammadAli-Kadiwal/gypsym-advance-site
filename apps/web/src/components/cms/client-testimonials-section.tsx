@@ -189,17 +189,18 @@ function CustomCanvasVideoPlayer({
       {/* Center Play/Pause Indicator (Clean White matching idle card when paused) */}
       {(isPaused || showCenterIcon) && (
         <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
-          <div
+          <button
+            type="button"
             onClick={(e) => togglePlay(e)}
             className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/95 text-neutral-900 flex items-center justify-center shadow-2xl hover:scale-110 active:scale-95 transition-all duration-200 pointer-events-auto cursor-pointer"
             aria-label={isPaused ? 'Resume video' : 'Pause video'}
           >
             {isPaused ? (
-              <Play className="w-6 h-6 sm:w-7 sm:h-7 fill-neutral-900 ml-1 text-neutral-900" />
+              <Play className="w-6 h-6 sm:w-7 sm:h-7 fill-neutral-900 ml-1 text-neutral-900" aria-hidden="true" />
             ) : (
-              <Pause className="w-6 h-6 sm:w-7 sm:h-7 fill-neutral-900 text-neutral-900" />
+              <Pause className="w-6 h-6 sm:w-7 sm:h-7 fill-neutral-900 text-neutral-900" aria-hidden="true" />
             )}
-          </div>
+          </button>
         </div>
       )}
 
@@ -556,10 +557,9 @@ export function ClientTestimonialsSection({ section }: ClientTestimonialsSection
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
 
                     {/* Centered Play Button */}
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
                       <div
                         className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/95 text-neutral-900 flex items-center justify-center shadow-xl group-hover:scale-110 group-hover:bg-white active:scale-95 transition-all duration-200"
-                        aria-label={`Play video testimonial from ${clientName}`}
                       >
                         <Play className="w-6 h-6 sm:w-7 sm:h-7 fill-neutral-900 ml-1 text-neutral-900" aria-hidden="true" />
                       </div>

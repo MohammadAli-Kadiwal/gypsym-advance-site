@@ -23,9 +23,9 @@ export const getApiBaseUrl = (): string => {
       return `${protocol}//${currentHost}:${apiPort}/api/v1`;
     }
 
-    // If on production domain
+    // If on production domain, always use same-origin to avoid cross-origin CORS preflight & www/apex redirects
     if (currentHost.includes('gypsym.com')) {
-      return 'https://gypsym.com/api/v1';
+      return `${protocol}//${currentHost}/api/v1`;
     }
   }
 
