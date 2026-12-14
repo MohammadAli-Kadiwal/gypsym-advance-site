@@ -133,7 +133,7 @@ export function RevenueExperimentSection({ section }: RevenueExperimentSectionPr
                     <span className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-neutral-900 dark:text-white block">
                       <AnimatedCounter value={controlValue} duration={1.6} />
                     </span>
-                    <span className="text-[11px] sm:text-xs text-neutral-400 font-medium block">
+                    <span className="text-[11px] sm:text-xs text-neutral-600 dark:text-neutral-300 font-medium block">
                       {controlSubtext}
                     </span>
                   </div>

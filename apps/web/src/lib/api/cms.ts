@@ -9,18 +9,28 @@ const getBaseUrl = () => API_CONFIG.baseURL;
  * Server Component data fetching with Next.js ISR tags and React render deduplication.
  */
 export const getPageBySlug = cache(async (slug: string): Promise<PageDto | null> => {
-  try {
-    const res = await fetch(`${getBaseUrl()}/pages/${slug}`, {
-      next: { tags: [`page-${slug}`, 'pages'], revalidate: 60 },
-    });
-    if (!res.ok) {
+  const url = `${getBaseUrl()}/pages/${slug}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        next: { tags: [`page-${slug}`, 'pages'], revalidate: 60 },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (res.status === 404) {
+        return null;
+      }
+      if (!res.ok) {
+        if (attempt === 0) continue;
+        return null;
+      }
+      const json = await res.json();
+      return (json?.data as PageDto) || null;
+    } catch {
+      if (attempt === 0) continue;
       return null;
     }
-    const json = await res.json();
-    return (json?.data as PageDto) || null;
-  } catch {
-    return null;
   }
+  return null;
 });
 
 /**

@@ -158,7 +158,7 @@ export function ClientOutcomesSection({ section, payload }: ClientOutcomesSectio
 
                   {/* Rating Stars & Location Footer */}
                   <div className="mt-5 pt-4 border-t border-neutral-100 dark:border-neutral-800/80 flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
-                    <div className="flex items-center gap-0.5 text-amber-400" aria-label="5 out of 5 stars">
+                    <div role="img" className="flex items-center gap-0.5 text-amber-400" aria-label="5 out of 5 stars">
                       {[...Array(card.rating || 5)].map((_, s) => (
                         <Star key={s} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                       ))}

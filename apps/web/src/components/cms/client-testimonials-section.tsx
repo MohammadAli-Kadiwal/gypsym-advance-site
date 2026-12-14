@@ -616,13 +616,17 @@ export function ClientTestimonialsSection({ section }: ClientTestimonialsSection
                         key={i}
                         type="button"
                         onClick={() => scrollVideoTo(i)}
-                        className={`h-2 rounded-full transition-all duration-300 ${
-                          activeVideoSlide === i
-                            ? 'w-6 bg-[#d9287c]'
-                            : 'w-2 bg-neutral-300 dark:bg-neutral-700'
-                        }`}
+                        className="min-w-[24px] min-h-[24px] flex items-center justify-center p-1 cursor-pointer"
                         aria-label={`Go to video slide ${i + 1}`}
-                      />
+                      >
+                        <span
+                          className={`block h-2 rounded-full transition-all duration-300 ${
+                            activeVideoSlide === i
+                              ? 'w-6 bg-[#d9287c]'
+                              : 'w-2 bg-neutral-300 dark:bg-neutral-700'
+                          }`}
+                        />
+                      </button>
                     ))}
                   </div>
 
@@ -730,7 +734,7 @@ export function ClientTestimonialsSection({ section }: ClientTestimonialsSection
                   >
                     {/* Top Row: Stars + Repeat Client Badge */}
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1 text-amber-400" aria-label={`Rated ${item.rating || 5} out of 5`}>
+                      <div role="img" className="flex items-center gap-1 text-amber-400" aria-label={`Rated ${item.rating || 5} out of 5`}>
                         {Array.from({ length: item.rating || 5 }).map((_, i) => (
                           <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
                         ))}
@@ -958,13 +962,17 @@ export function ClientTestimonialsSection({ section }: ClientTestimonialsSection
                       key={i}
                       type="button"
                       onClick={() => scrollTextTo(i)}
-                      className={`h-2 rounded-full transition-all duration-300 shrink-0 ${
-                        activeTextSlide === i
-                          ? 'w-6 bg-[#d9287c]'
-                          : 'w-2 bg-neutral-300 dark:bg-neutral-700'
-                      }`}
+                      className="min-w-[24px] min-h-[24px] flex items-center justify-center p-1 shrink-0 cursor-pointer"
                       aria-label={`Go to review slide ${i + 1}`}
-                    />
+                    >
+                      <span
+                        className={`block h-2 rounded-full transition-all duration-300 ${
+                          activeTextSlide === i
+                            ? 'w-6 bg-[#d9287c]'
+                            : 'w-2 bg-neutral-300 dark:bg-neutral-700'
+                        }`}
+                      />
+                    </button>
                   ))}
                 </div>
 

@@ -48,6 +48,9 @@ export function HeroSection({ section }: HeroSectionProps) {
   const parsedVideo = React.useMemo(() => {
     return parseVideoUrl(videoCta?.videoUrl);
   }, [videoCta?.videoUrl]);
+  const isDirectBgVideo = React.useMemo(() => {
+    return Boolean(bgVideoUrl && parseVideoUrl(bgVideoUrl)?.isDirectFile);
+  }, [bgVideoUrl]);
 
   React.useEffect(() => {
     if (!videoOpen) return;
@@ -85,7 +88,7 @@ export function HeroSection({ section }: HeroSectionProps) {
               sizes="100vw"
             />
           ) : null}
-          {mounted && bg?.videoUrl && !videoFailed ? (
+          {mounted && isDirectBgVideo && bg?.videoUrl && !videoFailed ? (
             <video
               autoPlay
               loop
@@ -208,7 +211,7 @@ export function HeroSection({ section }: HeroSectionProps) {
               {/* Label — no separator, same style as gypsym */}
               {clientStrip.title && (
                 <div
-                  className="shrink-0 pl-4 sm:pl-6 lg:pl-8 pr-5 sm:pr-7 text-[11px] sm:text-[12px] font-normal text-neutral-400 whitespace-nowrap"
+                  className="shrink-0 pl-4 sm:pl-6 lg:pl-8 pr-5 sm:pr-7 text-[11px] sm:text-[12px] font-normal text-neutral-600 whitespace-nowrap"
                   aria-label="Client strip heading"
                 >
                   {clientStrip.title}

@@ -89,10 +89,21 @@ pnpm install
 echo -e "\n${BOLD}${BLUE}[4/6] Building required workspace modules & Prisma client...${RESET}"
 
 # 1. Prisma generate & schema sync
+if [ -f .env ]; then
+    set -a
+    . ./.env
+    set +a
+fi
+if [ -z "${DATABASE_URL:-}" ] && [ -f apps/api/.env ]; then
+    set -a
+    . ./apps/api/.env
+    set +a
+fi
+
 echo -e "   Generating Prisma Client..."
-pnpm --filter @gypsym/database run db:generate || pnpm --filter @gypsym/database exec prisma generate || npx prisma@5.22.0 generate --schema=packages/database/prisma/schema.prisma
+pnpm --filter @gypsym/database exec prisma generate
 echo -e "   Syncing database schema..."
-pnpm --filter @gypsym/database run db:push || true
+pnpm --filter @gypsym/database exec prisma db push
 
 # 2. Database package build (generates @gypsym/database typings and compiled exports)
 echo -e "   Building @gypsym/database..."
@@ -132,8 +143,8 @@ echo -e "\n${BOLD}${BLUE}[5/6] Deploying services via PM2...${RESET}"
 
 if [ "$TARGET_SERVICE" = "admin" ]; then
     if pm2 describe gypsym-admin > /dev/null 2>&1; then
-        echo -e "   Reloading gypsym-admin on port ${ADMIN_PORT}..."
-        pm2 reload ecosystem.config.js --only gypsym-admin --update-env
+        echo -e "   Restarting gypsym-admin on port ${ADMIN_PORT}..."
+        pm2 restart ecosystem.config.js --only gypsym-admin --update-env
     else
         echo -e "   Starting gypsym-admin on port ${ADMIN_PORT}..."
         pm2 start ecosystem.config.js --only gypsym-admin
@@ -148,15 +159,15 @@ elif [ "$TARGET_SERVICE" = "web" ]; then
     fi
 elif [ "$TARGET_SERVICE" = "api" ]; then
     if pm2 describe gypsym-api > /dev/null 2>&1; then
-        echo -e "   Reloading gypsym-api on port ${API_PORT}..."
-        pm2 reload ecosystem.config.js --only gypsym-api --update-env
+        echo -e "   Restarting gypsym-api on port ${API_PORT}..."
+        pm2 restart ecosystem.config.js --only gypsym-api --update-env
     else
         echo -e "   Starting gypsym-api on port ${API_PORT}..."
         pm2 start ecosystem.config.js --only gypsym-api
     fi
 else
-    echo -e "   Starting / Reloading all ecosystem processes..."
-    pm2 startOrReload ecosystem.config.js --update-env
+    echo -e "   Starting / Restarting all ecosystem processes..."
+    pm2 startOrRestart ecosystem.config.js --update-env
 fi
 
 pm2 save

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getPageBySlug } from '@/lib/api';
 import { SectionRenderer } from '@/components/cms/section-renderer';
+import { stripInlineMediaFromSections } from '@/lib/strip-inline-media';
 import { JsonLd, buildBreadcrumbsSchema, buildWebPageSchema } from '@/components/seo/json-ld';
 import { getSiteUrl, resolveSiteUrl } from '@/lib/site-url';
 
@@ -81,11 +82,13 @@ export default async function DynamicCmsPage({ params }: DynamicPageProps) {
     }
   }
 
+  const optimizedSections = stripInlineMediaFromSections(page.sections, slugPath);
+
   return (
     <div className="w-full">
       <JsonLd data={breadcrumbSchema} />
       <JsonLd data={customStructuredData || webPageSchema} />
-      <SectionRenderer sections={page.sections} />
+      <SectionRenderer sections={optimizedSections} />
     </div>
   );
 }

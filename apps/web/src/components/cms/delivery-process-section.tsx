@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Image from 'next/image';
-import gsap from 'gsap';
 import { PageSectionDto } from '@/lib/cms-types';
 import { renderTitleWithHighlight } from '@/lib/render-title-highlight';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -100,20 +99,17 @@ export function DeliveryProcessSection({ section }: DeliveryProcessSectionProps)
     };
   }, []);
 
-  // GSAP Smooth Width Accordion Animation for Active vs Inactive Cards
+  // Smooth CSS Width Accordion Animation for Active vs Inactive Cards (zero GSAP bundle overhead)
   React.useEffect(() => {
     if (!isDesktop || prefersReducedMotion || !cardsContainerRef.current) return;
     const cardElements = cardsContainerRef.current.children;
     if (!cardElements || cardElements.length === 0) return;
 
     Array.from(cardElements).forEach((el, idx) => {
+      const htmlEl = el as HTMLElement;
       const isActive = idx === activeStep;
-      gsap.to(el, {
-        flexGrow: isActive ? 2.4 : 0.85,
-        duration: 0.75,
-        ease: 'power3.out',
-        overwrite: 'auto',
-      });
+      htmlEl.style.transition = 'flex-grow 750ms cubic-bezier(0.22, 1, 0.36, 1)';
+      htmlEl.style.flexGrow = isActive ? '2.4' : '0.85';
     });
   }, [activeStep, isDesktop, prefersReducedMotion]);
 
@@ -427,13 +423,17 @@ export function DeliveryProcessSection({ section }: DeliveryProcessSectionProps)
                         key={i}
                         type="button"
                         onClick={() => scrollToMobileSlide(i)}
-                        className={`h-2 rounded-full transition-all duration-300 ${
-                          activeMobileSlide === i
-                            ? 'w-6 bg-[#d9287c]'
-                            : 'w-2 bg-neutral-300 dark:bg-neutral-700'
-                        }`}
+                        className="min-w-[24px] min-h-[24px] flex items-center justify-center p-1 cursor-pointer"
                         aria-label={`Go to methodology step ${i + 1}`}
-                      />
+                      >
+                        <span
+                          className={`block h-2 rounded-full transition-all duration-300 ${
+                            activeMobileSlide === i
+                              ? 'w-6 bg-[#d9287c]'
+                              : 'w-2 bg-neutral-300 dark:bg-neutral-700'
+                          }`}
+                        />
+                      </button>
                     ))}
                   </div>
 

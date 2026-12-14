@@ -62,7 +62,7 @@ export function FooterView({ data }: FooterViewProps) {
     }
   }, [data]);
 
-  // Live dynamic fetch from API on mount & on footer update events
+  // Sync on live admin footer update events only (SSR already provides fresh initial data)
   React.useEffect(() => {
     let isMounted = true;
     const fetchLiveFooter = async () => {
@@ -75,8 +75,6 @@ export function FooterView({ data }: FooterViewProps) {
         // Silently preserve current SSR data
       }
     };
-
-    fetchLiveFooter();
 
     const handleFooterSync = () => {
       fetchLiveFooter();
@@ -491,9 +489,9 @@ export function FooterView({ data }: FooterViewProps) {
                         aria-label={group.label}
                         className="space-y-4"
                       >
-                        <h4 className="text-xs font-mono font-semibold tracking-wider text-neutral-400 uppercase">
+                        <h3 className="text-xs font-mono font-semibold tracking-wider text-neutral-300 uppercase">
                           {group.label}
-                        </h4>
+                        </h3>
                         {group.children && group.children.length > 0 && (
                           <ul className="space-y-2.5">
                             {group.children.map((child) => (

@@ -35,8 +35,9 @@ export const getApiBaseUrl = (): string => {
     return envUrl.replace('localhost', '127.0.0.1').replace(/\/+$/, '');
   }
 
-  // Safe default for local execution
-  return 'http://127.0.0.1:4000/api/v1';
+  // Safe default for local / production SSR execution
+  const fallbackPort = process.env.NODE_ENV === 'production' ? '3004' : '4000';
+  return `http://127.0.0.1:${fallbackPort}/api/v1`;
 };
 
 export const API_CONFIG = {

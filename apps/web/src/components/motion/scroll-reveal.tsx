@@ -56,15 +56,14 @@ export function ScrollReveal({
     const handleMotion = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
     mediaQuery.addEventListener('change', handleMotion);
 
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    checkMobile();
-    window.addEventListener('resize', checkMobile, { passive: true });
+    const mobileQuery = window.matchMedia('(max-width: 767px)');
+    setIsMobile(mobileQuery.matches);
+    const handleMobile = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mobileQuery.addEventListener('change', handleMobile);
 
     return () => {
       mediaQuery.removeEventListener('change', handleMotion);
-      window.removeEventListener('resize', checkMobile);
+      mobileQuery.removeEventListener('change', handleMobile);
     };
   }, []);
 

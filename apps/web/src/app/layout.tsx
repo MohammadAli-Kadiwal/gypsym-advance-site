@@ -1,15 +1,37 @@
 import type { Metadata, Viewport } from 'next';
 import dynamic from 'next/dynamic';
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/500.css';
-import '@fontsource/inter/600.css';
-import '@fontsource/inter/700.css';
-import '@fontsource/instrument-serif/400.css';
-import '@fontsource/instrument-serif/400-italic.css';
-import '@fontsource/jetbrains-mono/400.css';
-import '@fontsource/jetbrains-mono/500.css';
-import '@fontsource/jetbrains-mono/600.css';
+import localFont from 'next/font/local';
 import './globals.css';
+
+const inter = localFont({
+  src: [
+    { path: './fonts/inter-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/inter-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/inter-latin-600-normal.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/inter-latin-700-normal.woff2', weight: '700', style: 'normal' },
+  ],
+  display: 'swap',
+  variable: '--font-inter',
+});
+
+const instrumentSerif = localFont({
+  src: [
+    { path: './fonts/instrument-serif-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/instrument-serif-latin-400-italic.woff2', weight: '400', style: 'italic' },
+  ],
+  display: 'swap',
+  variable: '--font-instrument-serif',
+});
+
+const jetbrainsMono = localFont({
+  src: [
+    { path: './fonts/jetbrains-mono-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/jetbrains-mono-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/jetbrains-mono-latin-600-normal.woff2', weight: '600', style: 'normal' },
+  ],
+  display: 'swap',
+  variable: '--font-jetbrains-mono',
+});
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { ThemeProvider, themeInitScript } from '@/components/theme-provider';
@@ -72,7 +94,15 @@ export async function generateMetadata(): Promise<Metadata> {
   const description = seo?.defaultDescription || undefined;
   const keywords = seo?.defaultKeywords || [];
   const baseUrl = (seo?.canonicalBaseUrl || seo?.siteUrl || getSiteUrl()).replace(/\/+$/, '');
-  const defaultOg = seo?.defaultOgImage || seo?.ogDefaultImage || `${baseUrl}/og-default.png`;
+  const safeFavicon =
+    seo?.favicon && !(seo.favicon.startsWith('data:') && seo.favicon.length > 4096)
+      ? seo.favicon
+      : '/favicon.ico';
+  const safeOg =
+    (seo?.defaultOgImage && !(seo.defaultOgImage.startsWith('data:') && seo.defaultOgImage.length > 4096) ? seo.defaultOgImage : null) ||
+    (seo?.ogDefaultImage && !(seo.ogDefaultImage.startsWith('data:') && seo.ogDefaultImage.length > 4096) ? seo.ogDefaultImage : null) ||
+    `${baseUrl}/og-default.png`;
+  const defaultOg = safeOg;
   const ogImage = [{ url: defaultOg }];
   const twitterCard = (seo?.twitterCard as any) || 'summary_large_image';
 
@@ -107,8 +137,8 @@ export async function generateMetadata(): Promise<Metadata> {
     icons: {
       icon: [
         {
-          url: seo?.favicon || '/favicon.ico',
-          type: (seo?.favicon?.includes('svg') || seo?.favicon?.startsWith('data:image/svg'))
+          url: safeFavicon,
+          type: (safeFavicon.includes('svg') || safeFavicon.startsWith('data:image/svg'))
             ? 'image/svg+xml'
             : 'image/x-icon',
         },
@@ -118,7 +148,7 @@ export async function generateMetadata(): Promise<Metadata> {
           type: 'image/png',
         },
       ],
-      shortcut: seo?.favicon || '/favicon.ico',
+      shortcut: safeFavicon,
       apple: '/icons/apple-touch-icon.png',
     },
     manifest: '/manifest.webmanifest',
@@ -153,7 +183,8 @@ export default async function RootLayout({
 
   const companyName = globalSeo?.organizationName || headerData.branding?.companyName || 'Gypsym Technology';
   const siteUrl = globalSeo?.siteUrl || getSiteUrl();
-  const logoUrl = globalSeo?.organizationLogo || headerData.branding?.logoLight || `${siteUrl}/logo.svg`;
+  const rawLogo = globalSeo?.organizationLogo || headerData.branding?.logoLight || `${siteUrl}/logo.svg`;
+  const logoUrl = rawLogo.startsWith('data:') && rawLogo.length > 4096 ? `${siteUrl}/logo.svg` : rawLogo;
   const socialProfiles = (globalSeo?.socialProfiles || []).map((s) => s.url).filter(Boolean);
 
   // Dynamic Organization & WebSite JSON-LD Schema
@@ -193,14 +224,18 @@ export default async function RootLayout({
     },
   ];
 
-  const rawFavicon =
+  const candidateFavicon =
     globalSeo?.favicon && (globalSeo.favicon.startsWith('data:') || globalSeo.favicon.startsWith('http') || globalSeo.favicon.startsWith('/'))
       ? globalSeo.favicon
       : headerData.branding?.favicon || '/favicon.ico';
+  const rawFavicon =
+    candidateFavicon.startsWith('data:') && candidateFavicon.length > 4096
+      ? '/favicon.ico'
+      : candidateFavicon;
   const isSvg = rawFavicon.includes('svg') || rawFavicon.startsWith('data:image/svg');
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
         <meta name="referrer" content="strict-origin-when-cross-origin" />
         <link rel="icon" type={isSvg ? 'image/svg+xml' : 'image/x-icon'} href={rawFavicon} />

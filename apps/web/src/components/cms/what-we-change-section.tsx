@@ -149,7 +149,7 @@ export function WhatWeChangeSection({ section }: WhatWeChangeSectionProps) {
                             className="bg-white rounded-xl py-2 px-3.5 flex items-center justify-between shadow-xs text-xs font-semibold text-neutral-800"
                           >
                             <span>{item.title}</span>
-                            <span className="text-[11px] font-medium text-neutral-400">
+                            <span className="text-[11px] font-medium text-neutral-600">
                               {item.badge || 'Editable'}
                             </span>
                           </div>

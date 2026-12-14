@@ -43,9 +43,11 @@ export async function middleware(request: NextRequest) {
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
+    pathname.startsWith('/cms-media') ||
     pathname.startsWith('/icons') ||
     pathname === '/offline' ||
     pathname === '/sw.js' ||
+    pathname === '/llms.txt' ||
     pathname === '/manifest.webmanifest' ||
     pathname.includes('.') ||
     pathname.startsWith('/favicon')
@@ -54,9 +56,10 @@ export async function middleware(request: NextRequest) {
   }
 
   const rawApiUrl = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL;
+  const fallbackPort = process.env.NODE_ENV === 'production' ? '3004' : '4000';
   const apiUrl = (rawApiUrl && !rawApiUrl.includes('api.gypsym.com'))
     ? rawApiUrl.replace(/\/+$/, '')
-    : 'http://127.0.0.1:4000/api/v1';
+    : `http://127.0.0.1:${fallbackPort}/api/v1`;
   const redirects = await fetchActiveRedirects(apiUrl);
 
   const cleanPath = pathname.toLowerCase().replace(/\/+$/, '') || '/';

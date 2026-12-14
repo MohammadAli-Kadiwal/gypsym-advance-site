@@ -356,6 +356,8 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
                   <img
                     src={liveLogo}
                     alt={liveBrandName || 'Logo'}
+                    width={160}
+                    height={32}
                     className="h-7 sm:h-8 w-auto max-w-[160px] sm:max-w-[200px] object-contain group-hover:scale-105 transition-transform"
                     onError={() => setImgError(true)}
                   />
