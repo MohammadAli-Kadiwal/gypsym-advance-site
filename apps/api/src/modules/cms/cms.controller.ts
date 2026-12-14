@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuards, Res, NotFoundException } from '@nestjs/common';
+import type { Response } from 'express';
 import { CmsService } from './cms.service';
 import { AuthGuard } from '../../common/guards/auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -306,6 +307,18 @@ export class CmsController {
     return this.cmsService.getSiteSettings();
   }
 
+  @Get('inline-asset/:slot')
+  async getInlineAsset(@Param('slot') slot: string, @Res() res: Response) {
+    const asset = await this.cmsService.getInlineAsset(slot);
+    if (!asset) {
+      throw new NotFoundException('Asset not found');
+    }
+    res.setHeader('Content-Type', asset.mimeType);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.send(asset.buffer);
+  }
+
   @Get('settings/seasonal-effects')
   async getSeasonalEffectSettings() {
     return this.cmsService.getSeasonalEffectSettings();
@@ -321,6 +334,23 @@ export class CmsController {
   @UseGuards(AuthGuard)
   async patchSeasonalEffectSettings(@Body() body: any): Promise<any> {
     return this.cmsService.updateSeasonalEffectSettings(body);
+  }
+
+  @Get('settings/floating-button')
+  async getFloatingButtonSettings() {
+    return this.cmsService.getFloatingButtonSettings();
+  }
+
+  @Put('settings/floating-button')
+  @UseGuards(AuthGuard)
+  async updateFloatingButtonSettings(@Body() body: any): Promise<any> {
+    return this.cmsService.updateFloatingButtonSettings(body);
+  }
+
+  @Patch('settings/floating-button')
+  @UseGuards(AuthGuard)
+  async patchFloatingButtonSettings(@Body() body: any): Promise<any> {
+    return this.cmsService.updateFloatingButtonSettings(body);
   }
 
   @Get('settings/seo')
@@ -379,6 +409,12 @@ export class CmsController {
     return this.cmsService.updateSiteSetting(key, value);
   }
 
+  @Get('admin/dashboard-metrics')
+  @UseGuards(AuthGuard)
+  async getAdminDashboardMetrics() {
+    return this.cmsService.getAdminDashboardMetrics();
+  }
+
   @Get('pages/metrics')
   async getPagesMetrics(): Promise<{ total: number; published: number }> {
     return this.cmsService.getPagesMetrics();
@@ -422,10 +458,24 @@ export class CmsController {
     return this.cmsService.deletePage(slug);
   }
 
+  @Get('pages/:slug/sections/:identifier')
+  async getSectionByIdentifier(
+    @Param('slug') slug: string,
+    @Param('identifier') identifier: string,
+  ): Promise<any> {
+    return this.cmsService.getSectionByIdentifier(slug, identifier);
+  }
+
   @Post('pages/:slug/sections')
   @UseGuards(AuthGuard)
   async createSection(@Param('slug') slug: string, @Body() body: any): Promise<any> {
     return this.cmsService.createSection(slug, body);
+  }
+
+  @Patch('sections/:id/testimonial-item')
+  @UseGuards(AuthGuard)
+  async patchTestimonialItem(@Param('id') id: string, @Body() body: any): Promise<any> {
+    return this.cmsService.patchTestimonialItem(id, body);
   }
 
   @Put('sections/:id')

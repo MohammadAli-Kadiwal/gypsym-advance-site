@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { Briefcase, Loader2, ArrowUpRight } from 'lucide-react';
 import { PageSectionDto } from '@/lib/cms-types';
 import { renderTitleWithHighlight } from '@/lib/render-title-highlight';
@@ -83,7 +83,6 @@ export function PortfolioSection({
 }: PortfolioSectionProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   const p = (section.contentPayload as PortfolioPayload) || {};
 
@@ -110,10 +109,16 @@ export function PortfolioSection({
   const [apiProjects, setApiProjects] = React.useState<PortfolioProject[]>(initialProjects);
   const [loadingProjects, setLoadingProjects] = React.useState<boolean>(false);
 
-  // Determine active category with URL sync
-  const urlCategory = searchParams.get('category');
+  // Determine active category with URL sync (without useSearchParams to avoid Next.js static bailout)
+  const [urlCategory, setUrlCategory] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const param = new URLSearchParams(window.location.search).get('category');
+    setUrlCategory(param);
+  }, [pathname]);
+
   const [activeCategoryState, setActiveCategoryState] = React.useState<string>(
-    activeCategoryProp || urlCategory || p.defaultCategory || 'all',
+    activeCategoryProp || p.defaultCategory || 'all',
   );
 
   React.useEffect(() => {
@@ -283,7 +288,7 @@ export function PortfolioSection({
     if (onCategoryChange) {
       onCategoryChange(slug);
     } else {
-      const params = new URLSearchParams(searchParams.toString());
+      const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
       if (slug === 'all') {
         params.delete('category');
       } else {
@@ -518,7 +523,7 @@ interface PortfolioCardProps {
 
 function PortfolioCard({
   project,
-  index,
+  index: _index,
   hoverEffectsEnabled = true,
   imageZoomEnabled = true,
   shouldLinkInner = true,
@@ -547,8 +552,7 @@ function PortfolioCard({
           className={`object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             imageZoomEnabled && hoverEffectsEnabled ? 'group-hover:scale-108' : ''
           }`}
-          priority={index < 2}
-          loading={index < 2 ? undefined : 'lazy'}
+          loading="lazy"
         />
         {/* Multi-step Gradient Protection for Maximum Legibility */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/15 transition-opacity duration-500 group-hover:from-black/95 group-hover:via-black/55" />

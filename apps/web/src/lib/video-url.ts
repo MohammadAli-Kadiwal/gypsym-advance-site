@@ -21,7 +21,7 @@ export function parseVideoUrl(rawUrl?: string | null): ParsedVideo | null {
     const videoId = ytMatch[1];
     return {
       type: 'youtube',
-      embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`,
+      embedUrl: `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&playsinline=1`,
       isDirectFile: false,
     };
   }

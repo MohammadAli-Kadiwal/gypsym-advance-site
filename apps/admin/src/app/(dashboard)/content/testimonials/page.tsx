@@ -46,6 +46,7 @@ import {
 } from '@/components/ui/table';
 import { notify } from '@/lib/notifications';
 import { fetchApi } from '@/lib/api-client';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/components/crud/confirm-dialog';
 import { TablePagination } from '@/components/ui/table-pagination';
@@ -77,12 +78,27 @@ export default function TestimonialsManagementPage() {
   // Video Dialog State
   const [videoModalOpen, setVideoModalOpen] = React.useState(false);
   const [editingVideoIndex, setEditingVideoIndex] = React.useState<number | null>(null);
+  const [editingVideoBaseUpdatedAt, setEditingVideoBaseUpdatedAt] = React.useState<string | null>(null);
   const [videoForm, setVideoForm] = React.useState<Partial<VideoTestimonial>>({});
 
   // Review Dialog State
   const [reviewModalOpen, setReviewModalOpen] = React.useState(false);
   const [editingReviewIndex, setEditingReviewIndex] = React.useState<number | null>(null);
+  const [editingReviewBaseUpdatedAt, setEditingReviewBaseUpdatedAt] = React.useState<string | null>(null);
   const [reviewForm, setReviewForm] = React.useState<Partial<TextTestimonial>>({});
+
+  // Conflict Resolution Dialog State (when 2 admins edit the exact same item simultaneously)
+  const [conflictDialog, setConflictDialog] = React.useState<{
+    open: boolean;
+    listType: 'videos' | 'reviews';
+    item: any;
+    message: string;
+  }>({
+    open: false,
+    listType: 'reviews',
+    item: null,
+    message: '',
+  });
 
   // Media upload & preview states
   const [videoThumbnailTab, setVideoThumbnailTab] = React.useState<'upload' | 'url'>('url');
@@ -145,16 +161,19 @@ export default function TestimonialsManagementPage() {
   const [bulkDeleteReviewConfirm, setBulkDeleteReviewConfirm] = React.useState(false);
   const [isBulkProcessingReviews, setIsBulkProcessingReviews] = React.useState(false);
 
-  // ─── Fetch Homepage Section from API ───────────────────────────────────────────
-  const loadSection = React.useCallback(async () => {
-    setLoading(true);
+  // ─── Fetch Testimonials Section from Fast Single-Section API ────────────────
+  const loadSection = React.useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
-      const res = await fetchApi<any>('/pages/home');
-      const pageData = res.data || res;
-      const sec = pageData.sections?.find(
-        (s: any) =>
-          s.sectionIdentifier === 'client-testimonials' || s.componentType === 'TESTIMONIAL_SLIDER'
-      );
+      let sec = await fetchApi<any>('/pages/home/sections/client-testimonials').catch(() => null);
+      if (!sec || !sec.id) {
+        const res = await fetchApi<any>('/pages/home');
+        const pageData = res.data || res;
+        sec = pageData.sections?.find(
+          (s: any) =>
+            s.sectionIdentifier === 'client-testimonials' || s.componentType === 'TESTIMONIAL_SLIDER'
+        );
+      }
 
       if (sec) {
         setSection({
@@ -165,9 +184,9 @@ export default function TestimonialsManagementPage() {
         });
       }
     } catch {
-      notify.error('Failed to load testimonials section from API.');
+      if (!silent) notify.error('Failed to load testimonials section from API.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
@@ -175,6 +194,11 @@ export default function TestimonialsManagementPage() {
     setMounted(true);
     loadSection();
   }, [loadSection]);
+
+  // Real-time sync when another admin modifies testimonials or section data
+  useRealtimeEvent(['testimonial', 'cms.section'], () => {
+    loadSection(true);
+  });
 
   const p: ClientTestimonialsPayload = section?.contentPayload || {};
   const videos: VideoTestimonial[] = Array.isArray(p.videoTestimonials) ? p.videoTestimonials : [];
@@ -188,25 +212,72 @@ export default function TestimonialsManagementPage() {
     return reviews.slice(start, start + reviewsPageSize);
   }, [reviews, reviewsPage, reviewsPageSize]);
 
-  // ─── Save Whole Section to Backend ────────────────────────────────────────────
-  const handleSaveAll = async (overridePayload?: ClientTestimonialsPayload) => {
-    if (!section || section.id.startsWith('local-')) return;
+  // ─── Atomic Item-Level Patch (prevents concurrent edits from overriding each other) ─
+  const patchTestimonialItem = async (
+    body: {
+      listType?: 'videos' | 'reviews';
+      action: 'upsert' | 'delete' | 'bulk-delete' | 'toggle' | 'bulk-toggle' | 'reorder' | 'settings';
+      item?: any;
+      itemId?: string;
+      itemIds?: string[];
+      orderedIds?: string[];
+      isActive?: boolean;
+      settings?: Record<string, any>;
+      baseUpdatedAt?: string | null;
+      forceOverwrite?: boolean;
+    },
+    successMessage?: string,
+  ): Promise<boolean> => {
+    if (!section || section.id.startsWith('local-')) return false;
     setSaving(true);
     try {
-      const payloadToSave = overridePayload || section.contentPayload;
-      await fetchApi(`/sections/${section.id}`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          contentPayload: payloadToSave,
-          isActive: section.isActive,
-        }),
+      const updatedSec = await fetchApi<any>(`/sections/${section.id}/testimonial-item`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
       });
-      notify.success('Testimonials and settings synchronized with live website.');
-    } catch {
-      notify.error('Unable to save changes to API.');
+      if (updatedSec && updatedSec.contentPayload) {
+        setSection({
+          id: updatedSec.id,
+          componentType: updatedSec.componentType,
+          isActive: updatedSec.isActive,
+          contentPayload: updatedSec.contentPayload as ClientTestimonialsPayload,
+        });
+      }
+      if (successMessage) {
+        notify.success(successMessage);
+      }
+      return true;
+    } catch (err: any) {
+      if ((err?.status === 409 || err?.code === 'CONFLICT') && body.action === 'upsert' && body.item) {
+        setConflictDialog({
+          open: true,
+          listType: body.listType || 'reviews',
+          item: body.item,
+          message:
+            err?.message ||
+            'Another admin updated this exact item while you were editing it.',
+        });
+        return false;
+      }
+      notify.error(err?.message || 'Unable to save changes to API.');
+      return false;
     } finally {
       setSaving(false);
     }
+  };
+
+  // ─── Save Section Header / Global Settings ────────────────────────────────────
+  const handleSaveAll = async (overridePayload?: ClientTestimonialsPayload) => {
+    if (!section || section.id.startsWith('local-')) return;
+    const payloadToSave = overridePayload || section.contentPayload;
+    await patchTestimonialItem(
+      {
+        action: 'settings',
+        settings: payloadToSave,
+        isActive: section.isActive,
+      },
+      'Testimonials and settings synchronized with live website.',
+    );
   };
 
   const updatePayload = (partial: Partial<ClientTestimonialsPayload>) => {
@@ -226,6 +297,7 @@ export default function TestimonialsManagementPage() {
   // ─── Video CRUD Helpers ────────────────────────────────────────────────────────
   const openCreateVideo = () => {
     setEditingVideoIndex(null);
+    setEditingVideoBaseUpdatedAt(null);
     setVideoThumbnailTab('url');
     setVideoThumbnailError(false);
     setVideoForm({
@@ -247,6 +319,7 @@ export default function TestimonialsManagementPage() {
   const openEditVideo = (index: number) => {
     setEditingVideoIndex(index);
     const vid = videos[index];
+    setEditingVideoBaseUpdatedAt((vid as any)?.updatedAt || null);
     setVideoThumbnailError(false);
     if (vid?.thumbnailUrl?.startsWith('data:image')) {
       setVideoThumbnailTab('upload');
@@ -297,17 +370,28 @@ export default function TestimonialsManagementPage() {
       updated.push(videoData);
     }
 
-    const nextPayload = updatePayload({ videoTestimonials: updated });
-    setVideoModalOpen(false);
-    if (nextPayload) await handleSaveAll(nextPayload);
+    const ok = await patchTestimonialItem(
+      {
+        listType: 'videos',
+        action: 'upsert',
+        item: videoData,
+        baseUpdatedAt: editingVideoBaseUpdatedAt,
+      },
+      'Video testimonial saved.',
+    );
+    if (ok) {
+      setVideoModalOpen(false);
+    }
   };
 
   const deleteVideo = async (index: number) => {
-    const updated = videos.filter((_, i) => i !== index);
-    const nextPayload = updatePayload({ videoTestimonials: updated });
+    const target = videos[index];
     setDeleteDialog({ open: false, type: 'video', index: -1, title: '' });
-    if (nextPayload) await handleSaveAll(nextPayload);
-    notify.success('Video testimonial removed.');
+    if (!target?.id) return;
+    await patchTestimonialItem(
+      { listType: 'videos', action: 'delete', itemId: target.id },
+      'Video testimonial removed.',
+    );
   };
 
   const moveVideo = async (index: number, direction: 'up' | 'down') => {
@@ -317,24 +401,33 @@ export default function TestimonialsManagementPage() {
     const temp = updated[index]!;
     updated[index] = updated[target]!;
     updated[target] = temp;
-    const nextPayload = updatePayload({ videoTestimonials: updated });
-    if (nextPayload) await handleSaveAll(nextPayload);
+    updatePayload({ videoTestimonials: updated });
+    await patchTestimonialItem({
+      listType: 'videos',
+      action: 'reorder',
+      orderedIds: updated.map((v) => v.id),
+    });
   };
 
   const toggleVideoStatus = async (index: number) => {
-    const updated = [...videos];
-    const current = updated[index];
-    if (!current) return;
+    const current = videos[index];
+    if (!current?.id) return;
     const isNowActive = current.isActive === false;
-    updated[index] = { ...current, isActive: isNowActive };
-    const nextPayload = updatePayload({ videoTestimonials: updated });
-    if (nextPayload) await handleSaveAll(nextPayload);
-    notify.success(`Video testimonial set to ${isNowActive ? 'Public' : 'Draft'}.`);
+    await patchTestimonialItem(
+      {
+        listType: 'videos',
+        action: 'toggle',
+        itemId: current.id,
+        isActive: isNowActive,
+      },
+      `Video testimonial set to ${isNowActive ? 'Public' : 'Draft'}.`,
+    );
   };
 
   // ─── Review CRUD Helpers ───────────────────────────────────────────────────────
   const openCreateReview = () => {
     setEditingReviewIndex(null);
+    setEditingReviewBaseUpdatedAt(null);
     setReviewAvatarTab('url');
     setReviewAvatarError(false);
     setReviewForm({
@@ -358,6 +451,7 @@ export default function TestimonialsManagementPage() {
   const openEditReview = (index: number) => {
     setEditingReviewIndex(index);
     const rev = reviews[index];
+    setEditingReviewBaseUpdatedAt((rev as any)?.updatedAt || null);
     setReviewAvatarError(false);
     if (rev?.avatarUrl?.startsWith('data:image')) {
       setReviewAvatarTab('upload');
@@ -420,28 +514,43 @@ export default function TestimonialsManagementPage() {
       });
     }
 
-    const nextPayload = updatePayload({ textTestimonials: updated });
-    setReviewModalOpen(false);
-    if (nextPayload) await handleSaveAll(nextPayload);
+    const ok = await patchTestimonialItem(
+      {
+        listType: 'reviews',
+        action: 'upsert',
+        item: reviewData,
+        baseUpdatedAt: editingReviewBaseUpdatedAt,
+      },
+      'Client review saved.',
+    );
+    if (ok) {
+      setReviewModalOpen(false);
+    }
   };
 
   const toggleReviewStatus = async (index: number) => {
-    const updated = [...reviews];
-    const current = updated[index];
-    if (!current) return;
+    const current = reviews[index];
+    if (!current?.id) return;
     const isNowActive = current.isActive === false;
-    updated[index] = { ...current, isActive: isNowActive };
-    const nextPayload = updatePayload({ textTestimonials: updated });
-    if (nextPayload) await handleSaveAll(nextPayload);
-    notify.success(`Review set to ${isNowActive ? 'Public' : 'Draft'}.`);
+    await patchTestimonialItem(
+      {
+        listType: 'reviews',
+        action: 'toggle',
+        itemId: current.id,
+        isActive: isNowActive,
+      },
+      `Review set to ${isNowActive ? 'Public' : 'Draft'}.`,
+    );
   };
 
   const deleteReview = async (index: number) => {
-    const updated = reviews.filter((_, i) => i !== index);
-    const nextPayload = updatePayload({ textTestimonials: updated });
+    const target = reviews[index];
     setDeleteDialog({ open: false, type: 'review', index: -1, title: '' });
-    if (nextPayload) await handleSaveAll(nextPayload);
-    notify.success('Review testimonial removed.');
+    if (!target?.id) return;
+    await patchTestimonialItem(
+      { listType: 'reviews', action: 'delete', itemId: target.id },
+      'Review testimonial removed.',
+    );
   };
 
   const moveReview = async (index: number, direction: 'up' | 'down') => {
@@ -451,8 +560,12 @@ export default function TestimonialsManagementPage() {
     const temp = updated[index]!;
     updated[index] = updated[target]!;
     updated[target] = temp;
-    const nextPayload = updatePayload({ textTestimonials: updated });
-    if (nextPayload) await handleSaveAll(nextPayload);
+    updatePayload({ textTestimonials: updated });
+    await patchTestimonialItem({
+      listType: 'reviews',
+      action: 'reorder',
+      orderedIds: updated.map((r) => r.id),
+    });
   };
 
   // ─── Bulk Review Handlers ──────────────────────────────────────────────────
@@ -482,14 +595,18 @@ export default function TestimonialsManagementPage() {
     setIsBulkProcessingReviews(true);
     try {
       const count = selectedReviews.size;
-      const updated = reviews.filter((_, idx) => !selectedReviews.has(idx));
-      const nextPayload = updatePayload({ textTestimonials: updated });
-      if (nextPayload) await handleSaveAll(nextPayload);
-      setSelectedReviews(new Set());
-      setBulkDeleteReviewConfirm(false);
-      notify.success(`${count} client reviews deleted successfully.`);
-    } catch {
-      notify.error('Failed to delete selected reviews.');
+      const itemIds = reviews
+        .filter((_, idx) => selectedReviews.has(idx))
+        .map((r) => r.id)
+        .filter(Boolean);
+      const ok = await patchTestimonialItem(
+        { listType: 'reviews', action: 'bulk-delete', itemIds },
+        `${count} client reviews deleted successfully.`,
+      );
+      if (ok) {
+        setSelectedReviews(new Set());
+        setBulkDeleteReviewConfirm(false);
+      }
     } finally {
       setIsBulkProcessingReviews(false);
     }
@@ -1835,6 +1952,67 @@ export default function TestimonialsManagementPage() {
             >
               <Trash2 className="h-3.5 w-3.5 mr-1.5" />
               Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {/* ── Edit Conflict Resolution Dialog ── */}
+      <Dialog
+        open={conflictDialog.open}
+        onOpenChange={(open) => setConflictDialog((c) => ({ ...c, open }))}
+      >
+        <DialogContent className="max-w-md rounded-2xl border-border bg-card p-0 overflow-hidden shadow-2xl">
+          <DialogHeader className="px-6 py-4 border-b border-border bg-amber-500/10">
+            <DialogTitle className="text-sm font-bold text-foreground">
+              Concurrent Edit Conflict Detected
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground mt-1">
+              {conflictDialog.message}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="px-6 py-4 text-xs text-muted-foreground space-y-2">
+            <p>
+              To prevent accidentally overwriting another admin&apos;s changes, you can reload the
+              latest version from the server or force-save your edits.
+            </p>
+          </div>
+          <DialogFooter className="px-6 py-4 border-t border-border flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={async () => {
+                setConflictDialog((c) => ({ ...c, open: false }));
+                setVideoModalOpen(false);
+                setReviewModalOpen(false);
+                await loadSection(true);
+                notify.info('Reloaded latest data from server.');
+              }}
+              className="rounded-xl h-9 px-4 text-xs font-semibold cursor-pointer"
+            >
+              Reload Latest
+            </Button>
+            <Button
+              type="button"
+              onClick={async () => {
+                const { listType, item } = conflictDialog;
+                setConflictDialog((c) => ({ ...c, open: false }));
+                const ok = await patchTestimonialItem(
+                  {
+                    listType,
+                    action: 'upsert',
+                    item,
+                    forceOverwrite: true,
+                  },
+                  'Your changes have been saved.',
+                );
+                if (ok) {
+                  setVideoModalOpen(false);
+                  setReviewModalOpen(false);
+                }
+              }}
+              className="rounded-xl h-9 px-4 text-xs font-semibold cursor-pointer"
+            >
+              Overwrite With Mine
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -29,6 +29,12 @@ export interface HeroPayload {
     bgColor?: string;
     clients?: Array<{ name: string }>;
   };
+  floatingAction?: {
+    enabled?: boolean;
+    type?: 'whatsapp' | 'chat';
+    label?: string;
+    url?: string;
+  };
 }
 
 export interface MetricsCard {

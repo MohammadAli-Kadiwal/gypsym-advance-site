@@ -41,6 +41,7 @@ import {
 } from '@/components/ui/dialog';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { fetchApi, normalizeErrorMessage, ERROR_MESSAGES, SUCCESS_MESSAGES } from '@/lib/api-client';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 import { notify } from '@/lib/notifications';
 import { AdminContentContainer, AdminPageHeader, AdminLoadingState } from '@/components/layout/admin-page';
 import { TablePagination } from '@/components/ui/table-pagination';
@@ -174,6 +175,10 @@ export default function EditorialBlogAdminPage() {
   React.useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useRealtimeEvent(['blog'], () => {
+    loadData();
+  });
 
   // Handle Quick Category Creation
   const handleQuickCreateCategory = async (e: React.FormEvent) => {

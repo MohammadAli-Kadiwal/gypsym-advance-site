@@ -8,11 +8,9 @@ import {
   Play,
   ArrowUpRight,
   X,
-  MessageCircle,
 } from 'lucide-react';
 import { PageSectionDto, HeroPayload } from '@/lib/cms-types';
 import { renderTitleWithHighlight } from '@/lib/render-title-highlight';
-import { ScrollReveal } from '@/components/motion';
 import { parseVideoUrl } from '@/lib/video-url';
 
 const failedVideoUrls = new Set<string>();
@@ -36,7 +34,14 @@ export function HeroSection({ section }: HeroSectionProps) {
   }, [bgVideoUrl]);
 
   React.useEffect(() => {
-    setMounted(true);
+    if (typeof window === 'undefined') return;
+    const w = window as any;
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(() => setMounted(true), { timeout: 1500 });
+      return () => w.cancelIdleCallback(id);
+    }
+    const t = setTimeout(() => setMounted(true), 800);
+    return () => clearTimeout(t);
   }, []);
 
   const videoCta = payload.videoCta;
@@ -59,7 +64,6 @@ export function HeroSection({ section }: HeroSectionProps) {
   const primaryCta = payload.primaryCta;
   const bg = payload.backgroundMedia;
   const clientStrip = payload.clientStrip;
-  const floatingAction = payload.floatingAction;
 
   return (
     <div className="w-full bg-[#f4f3ef] px-1.5 sm:px-2 md:px-3 pt-[clamp(6px,1vw,10px)]">
@@ -75,7 +79,8 @@ export function HeroSection({ section }: HeroSectionProps) {
               alt="Hero Background"
               fill
               priority
-              quality={80}
+              fetchPriority="high"
+              quality={75}
               className="object-cover object-center scale-105"
               sizes="100vw"
             />
@@ -107,9 +112,8 @@ export function HeroSection({ section }: HeroSectionProps) {
         {/* 2. Main Centered Hero Content */}
         <div className="flex-1 flex flex-col items-center justify-center px-5 sm:px-8 md:px-12 pt-[clamp(80px,14vw,130px)] pb-6 text-center space-y-5 sm:space-y-6 relative z-10">
 
-          {/* Editorial Headline with Segments & Inline Video Trigger */}
+          {/* Editorial Headline with Segments & Inline Video Trigger (Immediate FCP, no ScrollReveal delay) */}
           {headline?.segments && headline.segments.length > 0 && (
-            <ScrollReveal direction="up" delay={80}>
               <h1 className="text-[clamp(28px,7vw,64px)] font-semibold tracking-[-0.02em] text-white leading-[1.15] max-w-[18ch] sm:max-w-[20ch] md:max-w-5xl mx-auto drop-shadow-md">
                 {headline.segments.map((seg, idx) => {
                   const isVideoSpot =
@@ -174,21 +178,17 @@ export function HeroSection({ section }: HeroSectionProps) {
                   );
                 })}
               </h1>
-            </ScrollReveal>
           )}
 
           {/* Description Paragraph */}
           {description?.enabled && description.content && (
-            <ScrollReveal direction="up" delay={160}>
               <p className="text-[14px] sm:text-[15px] md:text-[16px] lg:text-[17px] text-neutral-100 max-w-[90%] sm:max-w-xl md:max-w-2xl mx-auto leading-[1.65] font-normal drop-shadow">
                 {description.content}
               </p>
-            </ScrollReveal>
           )}
 
           {/* Primary CTA Action */}
           {primaryCta?.enabled && primaryCta.label && (
-            <ScrollReveal direction="up" delay={240}>
               <div className="pt-2 flex flex-col xs:flex-row items-center justify-center gap-3 sm:gap-4 px-4 sm:px-0">
                 <Link
                   href={primaryCta.url || '/contact'}
@@ -198,7 +198,6 @@ export function HeroSection({ section }: HeroSectionProps) {
                   <ArrowUpRight className="ml-1.5 h-3.5 w-3.5" />
                 </Link>
               </div>
-            </ScrollReveal>
           )}
         </div>
 
@@ -283,37 +282,7 @@ export function HeroSection({ section }: HeroSectionProps) {
 
       </div>
 
-      {/* 4. Floating WhatsApp Button — portalled to document.body so it is truly sticky across page scrolling */}
-      {mounted && floatingAction?.enabled && typeof document !== 'undefined' && createPortal(
-        <aside
-          aria-label="Direct contact action"
-          className="fixed bottom-6 right-6 z-50 pointer-events-auto"
-        >
-          <a
-            href={floatingAction.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="relative flex items-center justify-center h-12 w-12 sm:h-13 sm:w-13 rounded-full bg-[#128C7E] hover:bg-[#075E54] text-white shadow-[0_4px_20px_rgba(18,140,126,0.45)] hover:shadow-[0_6px_28px_rgba(18,140,126,0.65)] hover:scale-110 active:scale-95 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-emerald-500/30 cursor-pointer group"
-            aria-label={floatingAction.label || 'Contact us via WhatsApp'}
-          >
-            {/* Tooltip on hover (desktop) */}
-            <span className="pointer-events-none absolute right-full mr-3 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg bg-neutral-900/90 backdrop-blur-sm px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-all duration-200 group-hover:opacity-100 group-hover:-translate-x-1 hidden sm:block">
-              {floatingAction.label || 'Chat on WhatsApp'}
-            </span>
-
-            {/* Online Status Pulse Indicator */}
-            <span className="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-white"></span>
-            </span>
-
-            <MessageCircle className="h-6 w-6 group-hover:scale-110 transition-transform" />
-          </a>
-        </aside>,
-        document.body
-      )}
-
-      {/* 5. Video Modal — portalled to document.body for clean viewport overlay */}
+      {/* 4. Video Modal — portalled to document.body for clean viewport overlay */}
       {mounted && videoOpen && parsedVideo && typeof document !== 'undefined' && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 sm:p-6 backdrop-blur-md animate-in fade-in-0 duration-200"
@@ -343,6 +312,7 @@ export function HeroSection({ section }: HeroSectionProps) {
                 src={parsedVideo.embedUrl}
                 title={videoCta?.label || 'Video Player'}
                 className="w-full h-full border-0"
+                referrerPolicy="strict-origin-when-cross-origin"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
               />

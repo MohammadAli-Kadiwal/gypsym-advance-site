@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { fetchApi } from '@/lib/api-client';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 import { notify } from '@/lib/notifications';
 import {
   Inbox,
@@ -98,6 +99,10 @@ export default function ContactSubmissionsPage() {
   React.useEffect(() => {
     loadSubmissions();
   }, [loadSubmissions]);
+
+  useRealtimeEvent(['inquiry'], () => {
+    loadSubmissions();
+  });
 
   // Escape key listener to dismiss centered modal popup
   React.useEffect(() => {

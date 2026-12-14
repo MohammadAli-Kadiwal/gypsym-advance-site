@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { notify } from '@/lib/notifications';
 import { fetchApi, normalizeErrorMessage, ERROR_MESSAGES, SUCCESS_MESSAGES } from '@/lib/api-client';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 import { AdminContentContainer, AdminPageLoadingState } from '@/components/layout/admin-page';
 import { PagesTable } from './_components/pages-table';
 import type { PageData } from './_components/types';
@@ -30,6 +31,10 @@ export default function PagesManagementPage() {
     setMounted(true);
     loadBackendData();
   }, [loadBackendData]);
+
+  useRealtimeEvent(['page', 'cms.section'], () => {
+    loadBackendData();
+  });
 
   const handleSavePageSettings = async (slug: string, data: Partial<PageData>) => {
     try {

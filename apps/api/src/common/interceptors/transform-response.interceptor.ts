@@ -38,6 +38,13 @@ export class TransformResponseInterceptor<T>
     next: CallHandler,
   ): Observable<ApiSuccessResponse<T>> {
     const req = context.switchToHttp().getRequest<Request>();
+    if (
+      req.headers.accept?.includes('text/event-stream') ||
+      req.path?.endsWith('/events/stream') ||
+      req.url?.includes('/events/stream')
+    ) {
+      return next.handle() as unknown as Observable<ApiSuccessResponse<T>>;
+    }
     const correlationId = (req.headers[CORRELATION_ID_HEADER] as string) || '';
     const requestId = (req.headers[REQUEST_ID_HEADER] as string) || '';
 

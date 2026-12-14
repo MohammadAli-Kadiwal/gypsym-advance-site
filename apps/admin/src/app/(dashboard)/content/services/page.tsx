@@ -42,6 +42,7 @@ import { BaseRecord, ItemStatus } from '@/lib/store';
 import { formatDate } from '@/lib/utils';
 import { notify } from '@/lib/notifications';
 import { fetchApi } from '@/lib/api-client';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 import { StatusToggleField } from '@/components/crud/status-toggle-field';
 import { ImageUploadField } from '@/components/ui/image-upload-field';
 
@@ -303,6 +304,10 @@ export default function ServicesAdminPage() {
     setMounted(true);
     loadServices();
   }, [loadServices]);
+
+  useRealtimeEvent(['service'], () => {
+    loadServices();
+  });
 
   // ── Auto-slugify helper ─────────────────────────────────────────────────────
   function handleTitleChange(val: string) {

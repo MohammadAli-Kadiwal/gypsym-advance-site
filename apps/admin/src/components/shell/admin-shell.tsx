@@ -9,6 +9,7 @@ import { NotificationProvider, ToastContainer } from '@/lib/notifications';
 import { SidebarProvider } from '@/lib/sidebar-context';
 import { BrandingProvider } from '@/lib/branding-context';
 import { SystemNotificationsProvider } from '@/lib/system-notifications-context';
+import { RealtimeProvider } from '@/lib/realtime-context';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AdminFullscreenLoader } from '@/components/ui/loader';
 
@@ -41,7 +42,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <BrandingProvider>
+    <RealtimeProvider>
+      <BrandingProvider>
       <NotificationProvider>
         <SystemNotificationsProvider>
           <SidebarProvider>
@@ -65,5 +67,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </SystemNotificationsProvider>
       </NotificationProvider>
     </BrandingProvider>
+    </RealtimeProvider>
   );
 }

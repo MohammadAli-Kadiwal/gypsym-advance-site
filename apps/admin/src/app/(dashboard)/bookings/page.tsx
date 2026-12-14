@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { fetchApi } from '@/lib/api-client';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 import { notify } from '@/lib/notifications';
 import {
   CalendarCheck,
@@ -139,6 +140,10 @@ export default function BookingsManagementPage() {
     }, 250);
     return () => clearTimeout(timer);
   }, [loadData]);
+
+  useRealtimeEvent(['booking'], () => {
+    loadData();
+  });
 
   // Handle status update
   const handleUpdateStatus = async (id: string, newStatus: string) => {

@@ -29,57 +29,73 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
 
     let isDisposed = false;
     let rafId = 0;
+    let idleHandle: number | null = null;
+    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
     let handleResize: (() => void) | null = null;
     let handleAnchorClick: ((e: MouseEvent) => void) | null = null;
 
-    // Dynamically import Lenis only on desktop viewports so mobile saves JS & rAF overhead
-    import('lenis').then(({ default: LenisCtor }) => {
+    const initLenis = () => {
       if (isDisposed) return;
-
-      const lenis = new LenisCtor({
-        duration: 1.2,
-        easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-        orientation: 'vertical',
-        gestureOrientation: 'vertical',
-        smoothWheel: true,
-        wheelMultiplier: 1,
-        touchMultiplier: 1.6,
-        autoResize: true,
-      });
-
-      lenisRef.current = lenis;
-      (window as any).lenis = lenis;
-
-      function raf(time: number) {
+      // Dynamically import Lenis only on desktop viewports after idle so mobile & initial TBT stay clean
+      import('lenis').then(({ default: LenisCtor }) => {
         if (isDisposed) return;
-        lenis.raf(time);
-        rafId = requestAnimationFrame(raf);
-      }
-      rafId = requestAnimationFrame(raf);
 
-      handleResize = () => {
-        lenis.resize();
-      };
-      window.addEventListener('resize', handleResize, { passive: true });
+        const lenis = new LenisCtor({
+          duration: 1.2,
+          easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+          orientation: 'vertical',
+          gestureOrientation: 'vertical',
+          smoothWheel: true,
+          wheelMultiplier: 1,
+          touchMultiplier: 1.6,
+          autoResize: true,
+        });
 
-      handleAnchorClick = (e: MouseEvent) => {
-        const target = (e.target as HTMLElement)?.closest('a');
-        if (!target) return;
-        const href = target.getAttribute('href');
-        if (href && href.startsWith('#') && href.length > 1) {
-          const id = href.slice(1);
-          const element = document.getElementById(id) || document.querySelector(href);
-          if (element) {
-            e.preventDefault();
-            lenis.scrollTo(element as HTMLElement, { offset: -20, duration: 1.2 });
-          }
+        lenisRef.current = lenis;
+        (window as any).lenis = lenis;
+
+        function raf(time: number) {
+          if (isDisposed) return;
+          lenis.raf(time);
+          rafId = requestAnimationFrame(raf);
         }
-      };
-      document.addEventListener('click', handleAnchorClick);
-    });
+        rafId = requestAnimationFrame(raf);
+
+        handleResize = () => {
+          lenis.resize();
+        };
+        window.addEventListener('resize', handleResize, { passive: true });
+
+        handleAnchorClick = (e: MouseEvent) => {
+          const target = (e.target as HTMLElement)?.closest('a');
+          if (!target) return;
+          const href = target.getAttribute('href');
+          if (href && href.startsWith('#') && href.length > 1) {
+            const id = href.slice(1);
+            const element = document.getElementById(id) || document.querySelector(href);
+            if (element) {
+              e.preventDefault();
+              lenis.scrollTo(element as HTMLElement, { offset: -20, duration: 1.2 });
+            }
+          }
+        };
+        document.addEventListener('click', handleAnchorClick);
+      });
+    };
+
+    const w = window as any;
+    if (typeof w.requestIdleCallback === 'function') {
+      idleHandle = w.requestIdleCallback(initLenis, { timeout: 2000 });
+    } else {
+      fallbackTimer = setTimeout(initLenis, 1000);
+    }
 
     return () => {
       isDisposed = true;
+      if (idleHandle !== null && typeof w.cancelIdleCallback === 'function') {
+        w.cancelIdleCallback(idleHandle);
+      }
+      if (fallbackTimer !== null) clearTimeout(fallbackTimer);
       if (rafId) cancelAnimationFrame(rafId);
       if (handleResize) window.removeEventListener('resize', handleResize);
       if (handleAnchorClick) document.removeEventListener('click', handleAnchorClick);

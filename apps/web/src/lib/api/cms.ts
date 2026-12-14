@@ -114,6 +114,24 @@ export const getSeasonalEffectSettings = cache(async (): Promise<any | null> => 
 });
 
 /**
+ * Fetch global Floating Action Button (WhatsApp / Chat CTA) configuration.
+ */
+export const getFloatingButtonSettings = cache(async (): Promise<any | null> => {
+  try {
+    const res = await fetch(`${getBaseUrl()}/settings/floating-button`, {
+      next: { tags: ['floating-button'], revalidate: 10 },
+    });
+    if (!res.ok) {
+      return null;
+    }
+    const json = await res.json();
+    return json?.data || json || null;
+  } catch {
+    return null;
+  }
+});
+
+/**
  * Fetch consolidated Header data (Branding, Navigation, Header Configuration)
  */
 export const getHeaderData = cache(async (): Promise<HeaderDataDto> => {

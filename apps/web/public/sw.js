@@ -4,8 +4,8 @@
  * Intelligent multi-tier caching, offline fallback, and safe lifecycle updates.
  */
 
-const APP_VERSION = '2026.12.11.2';
-const SW_VERSION = 'sw-v2026.12.11.2';
+const APP_VERSION = '2026.12.12.1';
+const SW_VERSION = 'sw-v2026.12.12.1';
 
 const STATIC_CACHE = `gypsym-static-${SW_VERSION}`;
 const PAGES_CACHE = `gypsym-pages-${SW_VERSION}`;
@@ -91,6 +91,8 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
+      // Claim clients first so controllerchange fires immediately on user update
+      await self.clients.claim();
       const cacheNames = await caches.keys();
       await Promise.all(
         cacheNames.map((name) => {
@@ -100,7 +102,6 @@ self.addEventListener('activate', (event) => {
           return Promise.resolve();
         })
       );
-      await self.clients.claim();
     })()
   );
 });
@@ -108,7 +109,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   if (!event.data) return;
   if (event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
+    event.waitUntil(Promise.resolve(self.skipWaiting()));
   } else if (event.data.type === 'GET_VERSION' && event.ports?.[0]) {
     event.ports[0].postMessage({
       swVersion: SW_VERSION,

@@ -26,10 +26,12 @@ import { UsersModule } from './modules/users/users.module';
 import { SeoModule } from './modules/seo/seo.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { MemoryCacheModule } from './common/cache/memory-cache.module';
+import { RealtimeModule } from './common/realtime/realtime.module';
 
 @Module({
   imports: [
     MemoryCacheModule,
+    RealtimeModule,
     ConfigModule.forRoot({
       isGlobal: true,
       validate: validateEnvironment,

@@ -3,8 +3,8 @@
 import * as React from 'react';
 import { RefreshCw, WifiOff, Wifi, X } from 'lucide-react';
 
-export const APP_VERSION = '2026.12.11.2';
-export const SW_VERSION = 'sw-v2026.12.11.2';
+export const APP_VERSION = '2026.12.12.1';
+export const SW_VERSION = 'sw-v2026.12.12.1';
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -25,23 +25,32 @@ export function PwaManager() {
 
   const refreshingRef = React.useRef(false);
   const userRequestedUpdateRef = React.useRef(false);
+  const registrationObjRef = React.useRef<ServiceWorkerRegistration | null>(null);
+  const updateFallbackTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const laterTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const triggerReloadOnce = React.useCallback(() => {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
+    if (updateFallbackTimerRef.current) {
+      clearTimeout(updateFallbackTimerRef.current);
+      updateFallbackTimerRef.current = null;
+    }
+    window.location.reload();
+  }, []);
 
   // 1. Register Service Worker & Listen for Updates
   React.useEffect(() => {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
 
-    let registrationRef: ServiceWorkerRegistration | null = null;
     let lastUpdateCheck = Date.now();
-    const hadControllerOnLoad = Boolean(navigator.serviceWorker.controller);
 
     const handleControllerChange = () => {
-      // Only reload when an existing controller is replaced by a user-triggered update
-      if (!hadControllerOnLoad || !userRequestedUpdateRef.current || refreshingRef.current) {
+      // Only reload when triggered by an explicit user update action
+      if (!userRequestedUpdateRef.current) {
         return;
       }
-      refreshingRef.current = true;
-      window.location.reload();
+      triggerReloadOnce();
     };
 
     navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
@@ -49,7 +58,7 @@ export function PwaManager() {
     const registerSw = async () => {
       try {
         const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-        registrationRef = reg;
+        registrationObjRef.current = reg;
 
         // If an updated worker is already waiting
         if (reg.waiting && navigator.serviceWorker.controller) {
@@ -82,11 +91,12 @@ export function PwaManager() {
 
     // Check for updates when returning to tab (throttled to every 5 mins)
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && registrationRef) {
+      const reg = registrationObjRef.current;
+      if (document.visibilityState === 'visible' && reg) {
         const now = Date.now();
         if (now - lastUpdateCheck > 5 * 60 * 1000) {
           lastUpdateCheck = now;
-          registrationRef.update().catch(() => {});
+          reg.update().catch(() => {});
         }
       }
     };
@@ -97,8 +107,9 @@ export function PwaManager() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('load', registerSw);
       if (laterTimerRef.current) clearTimeout(laterTimerRef.current);
+      if (updateFallbackTimerRef.current) clearTimeout(updateFallbackTimerRef.current);
     };
-  }, []);
+  }, [triggerReloadOnce]);
 
   // 2. Offline / Online Connectivity Detection
   React.useEffect(() => {
@@ -178,10 +189,32 @@ export function PwaManager() {
   }, []);
 
   const handleUpdateNow = () => {
-    if (!waitingWorker) return;
+    const targetWorker = registrationObjRef.current?.waiting || waitingWorker;
     setIsUpdating(true);
     userRequestedUpdateRef.current = true;
-    waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+
+    // If no waiting worker or it already activated/became redundant (e.g. via another tab), reload immediately
+    if (!targetWorker || targetWorker.state === 'activated' || targetWorker.state === 'redundant') {
+      triggerReloadOnce();
+      return;
+    }
+
+    const onWorkerStateChange = () => {
+      if (targetWorker.state === 'activated' || targetWorker.state === 'redundant') {
+        targetWorker.removeEventListener('statechange', onWorkerStateChange);
+        triggerReloadOnce();
+      }
+    };
+    targetWorker.addEventListener('statechange', onWorkerStateChange);
+
+    // Guarantee fast reload even if controllerchange is delayed by browser/tab state
+    if (updateFallbackTimerRef.current) clearTimeout(updateFallbackTimerRef.current);
+    updateFallbackTimerRef.current = setTimeout(() => {
+      targetWorker.removeEventListener('statechange', onWorkerStateChange);
+      triggerReloadOnce();
+    }, 1200);
+
+    targetWorker.postMessage({ type: 'SKIP_WAITING' });
   };
 
   const handleUpdateLater = () => {

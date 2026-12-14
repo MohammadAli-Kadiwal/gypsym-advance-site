@@ -41,6 +41,7 @@ import {
 } from '@/components/ui/table';
 import { notify } from '@/lib/notifications';
 import { fetchApi, normalizeErrorMessage, ERROR_MESSAGES, SUCCESS_MESSAGES } from '@/lib/api-client';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 import { TablePagination } from '@/components/ui/table-pagination';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -327,6 +328,10 @@ export default function PartnersPage() {
     setMounted(true);
     loadPartners();
   }, [loadPartners]);
+
+  useRealtimeEvent(['partner'], () => {
+    loadPartners();
+  });
 
   // ── Filtered Partner List ──────────────────────────────────────────────────
   const filteredPartners = React.useMemo(() => {

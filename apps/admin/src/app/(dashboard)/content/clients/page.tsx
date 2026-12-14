@@ -17,6 +17,7 @@ import { BaseRecord, ItemStatus } from '@/lib/store';
 import { formatDate } from '@/lib/utils';
 import { notify } from '@/lib/notifications';
 import { fetchApi, normalizeErrorMessage } from '@/lib/api-client';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 import { StatusToggleField } from '@/components/crud/status-toggle-field';
 import { AdminPageLoadingState } from '@/components/layout/admin-page';
 
@@ -406,6 +407,10 @@ export default function ClientsPage() {
     setMounted(true);
     loadClients();
   }, [loadClients]);
+
+  useRealtimeEvent(['client'], () => {
+    loadClients();
+  });
 
   // ── Create ─────────────────────────────────────────────────────────────────
   async function handleCreate(form: ClientFormState) {

@@ -14,12 +14,30 @@ export async function Header() {
     getPublishedPages().catch(() => []),
   ]);
 
+  const slimServices = (services || []).map((s) => ({
+    id: s.id,
+    slug: s.slug,
+    title: s.title,
+    tagline: s.tagline,
+    shortDescription: s.shortDescription,
+    iconName: s.iconName,
+  })) as typeof services;
+
+  const slimBrand = headerData.branding
+    ? {
+        id: headerData.branding.id,
+        companyName: headerData.branding.companyName,
+        logoLight: headerData.branding.logoLight,
+        logoDark: headerData.branding.logoDark,
+      }
+    : null;
+
   return (
     <HeaderView
       navigation={headerData.navigation}
-      brand={headerData.branding}
+      brand={slimBrand as any}
       config={headerData.config}
-      services={services}
+      services={slimServices}
       cmsPages={cmsPages}
     />
   );

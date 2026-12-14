@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useCmsCollection } from '@/lib/store';
 import { fetchApi } from '@/lib/api-client';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 import { AdminContentContainer, AdminPageHeader } from '@/components/layout/admin-page';
 import { Button } from '@/components/ui/button';
 import { getSiteUrl } from '@/lib/site-url';
@@ -75,10 +76,20 @@ export default function DashboardPage() {
     localRef.current = { localPages, localBlogs, localMedia, localServices };
   }, [localPages, localBlogs, localMedia, localServices]);
 
-  // Load live dynamic metrics from backend APIs with graceful fallback to store collections
+  // Load live dynamic metrics from fast unified endpoint (with graceful fallback)
   const loadDynamicMetrics = React.useCallback(async (showRefreshing = false) => {
     if (showRefreshing) setIsRefreshing(true);
     try {
+      const fastMetrics = await fetchApi<Partial<MetricCounts>>('/admin/dashboard-metrics').catch(() => null);
+      if (fastMetrics && typeof fastMetrics.pages === 'number') {
+        setCounts((prev) => ({
+          ...prev,
+          ...fastMetrics,
+        }));
+        setLastRefreshed(new Date());
+        return;
+      }
+
       const [
         pagesRes,
         blogsRes,
@@ -238,6 +249,10 @@ export default function DashboardPage() {
   React.useEffect(() => {
     loadDynamicMetrics();
   }, [loadDynamicMetrics]);
+
+  useRealtimeEvent('*', () => {
+    loadDynamicMetrics(false);
+  });
 
   // Combined total items registered in system
   const totalEntities =

@@ -323,8 +323,9 @@ export function DeliveryProcessSection({ section }: DeliveryProcessSectionProps)
                                 alt={step.altText || step.title}
                                 fill
                                 sizes="(max-width: 1280px) 40vw, 480px"
+                                quality={75}
+                                loading="lazy"
                                 className="object-cover transition-transform duration-700 group-hover:scale-105"
-                                priority={idx === 0}
                               />
                               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
                               <span className="absolute bottom-2.5 right-3.5 text-5xl sm:text-6xl font-extrabold tracking-tighter text-white font-sans drop-shadow-lg select-none">

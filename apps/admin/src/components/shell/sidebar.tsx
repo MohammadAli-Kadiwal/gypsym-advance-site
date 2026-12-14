@@ -33,6 +33,7 @@ import {
   Image as ImageIcon,
   Activity,
   Sparkles,
+  MessageCircle,
 } from 'lucide-react';
 import { useAuth, RoleType } from '@/lib/auth-context';
 import { useSidebar } from '@/lib/sidebar-context';
@@ -160,6 +161,11 @@ export function Sidebar() {
           label: 'Seasonal Effects',
           href: '/site/seasonal-effects',
           icon: Sparkles,
+        },
+        {
+          label: 'Floating Button',
+          href: '/site/floating-button',
+          icon: MessageCircle,
         },
         {
           label: 'Navigation',

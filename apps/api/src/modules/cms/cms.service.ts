@@ -1,13 +1,65 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException, OnModuleInit } from '@nestjs/common';
+import * as crypto from 'crypto';
 import { PrismaService } from '../../database/prisma.service';
 import { API_MESSAGES } from '../../common/messages';
 import { MemoryCacheService } from '../../common/cache/memory-cache.service';
+import { RealtimeService } from '../../common/realtime/realtime.service';
 
 @Injectable()
 export class CmsService implements OnModuleInit {
+  private coreLegalPagesEnsured = false;
+  private inlineAssets = new Map<string, { mimeType: string; buffer: Buffer; hash: string }>();
+
+  /**
+   * Externalize large inline data:image/... URIs (>1KB) to cacheable HTTP asset URLs
+   * so SSR HTML / RSC payloads never bloat with multi-megabyte base64 strings.
+   */
+  private externalizeDataUri(slot: string, value?: string | null): string | null {
+    if (!value || typeof value !== 'string') return value ?? null;
+    const trimmed = value.trim();
+    if (!trimmed.startsWith('data:image/') || trimmed.length <= 1024) {
+      return trimmed;
+    }
+
+    const match = trimmed.match(/^data:(image\/[a-zA-Z0-9.+-]+)(?:;(base64))?,(.*)$/s);
+    if (!match) return trimmed;
+
+    const mimeType = match[1] || 'image/png';
+    const isBase64 = match[2] === 'base64';
+    const rawData = match[3] || '';
+    const buffer = isBase64
+      ? Buffer.from(rawData, 'base64')
+      : Buffer.from(decodeURIComponent(rawData), 'utf8');
+
+    const hash = crypto.createHash('md5').update(buffer).digest('hex').slice(0, 8);
+    this.inlineAssets.set(slot, { mimeType, buffer, hash });
+    return `/api/v1/inline-asset/${encodeURIComponent(slot)}?v=${hash}`;
+  }
+
+  async getInlineAsset(slot: string): Promise<{ mimeType: string; buffer: Buffer; hash: string } | null> {
+    const existing = this.inlineAssets.get(slot);
+    if (existing) return existing;
+
+    // Warm up relevant settings if requested after a cold restart
+    if (slot.startsWith('brand-')) {
+      await this.getBrandSettings().catch(() => null);
+    } else if (slot === 'seasonal-particle') {
+      await this.getSeasonalEffectSettings().catch(() => null);
+    } else if (slot === 'floating-icon') {
+      await this.getFloatingButtonSettings().catch(() => null);
+    } else if (slot.startsWith('client-')) {
+      await this.getClients('ALL').catch(() => null);
+    } else if (slot.startsWith('partner-')) {
+      await this.getPartners().catch(() => null);
+    }
+
+    return this.inlineAssets.get(slot) ?? null;
+  }
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly cache: MemoryCacheService,
+    private readonly realtime: RealtimeService,
   ) {}
 
   async onModuleInit() {
@@ -74,25 +126,30 @@ export class CmsService implements OnModuleInit {
 
   // 1. Services
   async getServices(status?: string) {
+    const cacheKey = `cms:services:${status || 'ALL'}`;
+    const cached = this.cache.get<any[]>(cacheKey);
+    if (cached) return cached;
+
     const where: any = { deletedAt: null };
     if (status && status !== 'ALL') {
       where.status = status;
     }
-    const services = await this.prisma.service.findMany({
-      where,
-      include: { seoMetadata: true },
-      orderBy: { displayOrder: 'asc' },
-    });
-
-    const metaSettings = await this.prisma.siteSetting.findMany({
-      where: { category: 'services_meta' },
-    });
+    const [services, metaSettings] = await Promise.all([
+      this.prisma.service.findMany({
+        where,
+        include: { seoMetadata: true },
+        orderBy: { displayOrder: 'asc' },
+      }),
+      this.prisma.siteSetting.findMany({
+        where: { category: 'services_meta' },
+      }),
+    ]);
     const metaMap = new Map<string, any>();
     for (const item of metaSettings) {
       metaMap.set(item.key, item.value);
     }
 
-    return services.map((s) => {
+    const result = services.map((s) => {
       const defaultMeta = this.getServiceMetadata(s.slug);
       const customMeta = metaMap.get(`service_meta_${s.id}`) || metaMap.get(`service_meta_${s.slug}`) || {};
       const mergedMeta = { ...defaultMeta, ...customMeta };
@@ -129,6 +186,8 @@ export class CmsService implements OnModuleInit {
         updatedAt: s.updatedAt,
       };
     });
+    this.cache.set(cacheKey, result, 120);
+    return result;
   }
 
   async getServiceBySlug(slug: string, status?: string) {
@@ -303,12 +362,15 @@ export class CmsService implements OnModuleInit {
       benefits?: any[];
       faqs?: any[];
       pricing?: any[];
+      expectedUpdatedAt?: string;
+      forceOverwrite?: boolean;
     },
   ): Promise<any> {
     const existing = await this.prisma.service.findFirst({
       where: { id, deletedAt: null },
     });
     if (!existing) throw new NotFoundException(`Service '${id}' not found`);
+    this.assertNoConcurrencyConflict(existing.updatedAt, body.expectedUpdatedAt, body.forceOverwrite);
 
     const updateData: any = {};
     if (body.title !== undefined) updateData.title = body.title;
@@ -2045,6 +2107,7 @@ export class CmsService implements OnModuleInit {
   async updateBlogPost(id: string, dto: any): Promise<any> {
     const existing = await this.prisma.blogPost.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException(`Blog post with ID ${id} not found`);
+    this.assertNoConcurrencyConflict(existing.updatedAt, dto.expectedUpdatedAt, dto.forceOverwrite);
 
     let featuredImageId = dto.featuredImageId;
     if (dto.coverImage && (!featuredImageId || dto.coverImage !== existing.featuredImageId)) {
@@ -2336,10 +2399,13 @@ export class CmsService implements OnModuleInit {
       isLeadership?: boolean;
       displayOrder?: number;
       isActive?: boolean;
+      expectedUpdatedAt?: string;
+      forceOverwrite?: boolean;
     },
   ) {
     const existing = await this.prisma.teamMember.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException(`Team member with ID ${id} not found.`);
+    this.assertNoConcurrencyConflict(existing.updatedAt, body.expectedUpdatedAt, body.forceOverwrite);
 
     const updateData: any = {};
 
@@ -2425,9 +2491,9 @@ export class CmsService implements OnModuleInit {
           colors: brand.colors,
           typography: brand.typography,
           socialLinks: brand.socialLinks,
-          logoLight: this.logoUrlFromMedia(brand.logoLight) || brand.logoLight?.storageKey || null,
-          logoDark: this.logoUrlFromMedia(brand.logoDark) || brand.logoDark?.storageKey || null,
-          favicon: this.logoUrlFromMedia(brand.favicon) || brand.favicon?.storageKey || null,
+          logoLight: this.externalizeDataUri('brand-logo-light', this.logoUrlFromMedia(brand.logoLight) || brand.logoLight?.storageKey || null),
+          logoDark: this.externalizeDataUri('brand-logo-dark', this.logoUrlFromMedia(brand.logoDark) || brand.logoDark?.storageKey || null),
+          favicon: this.externalizeDataUri('brand-favicon', this.logoUrlFromMedia(brand.favicon) || brand.favicon?.storageKey || null),
         };
         this.cache.set(cacheKey, result, 300);
         return result;
@@ -2913,6 +2979,10 @@ export class CmsService implements OnModuleInit {
   }
 
   async getSeasonalEffectSettings(): Promise<any> {
+    const cacheKey = 'cms:seasonal_effect';
+    const cached = this.cache.get(cacheKey);
+    if (cached) return cached;
+
     const setting = await this.prisma.siteSetting.findUnique({
       where: { key: 'site:seasonal_effect' },
     });
@@ -2926,16 +2996,25 @@ export class CmsService implements OnModuleInit {
       customColor: '#38bdf8',
       showDecorations: true,
       disableOnMobile: false,
+      particleMode: 'preset',
+      customParticleImage: null as string | null,
+      particleSize: 'medium',
+      particleOpacity: 'medium',
     };
 
-    if (!setting || typeof setting.value !== 'object' || setting.value === null) {
-      return defaults;
-    }
+    const merged = !setting || typeof setting.value !== 'object' || setting.value === null
+      ? defaults
+      : {
+          ...defaults,
+          ...(setting.value as Record<string, any>),
+        };
 
-    return {
-      ...defaults,
-      ...(setting.value as Record<string, any>),
+    const result = {
+      ...merged,
+      customParticleImage: this.externalizeDataUri('seasonal-particle', merged.customParticleImage),
     };
+    this.cache.set(cacheKey, result, 300);
+    return result;
   }
 
   async updateSeasonalEffectSettings(data: any): Promise<any> {
@@ -2968,6 +3047,31 @@ export class CmsService implements OnModuleInit {
         ? data.customColor.trim()
         : '#38bdf8';
 
+    const allowedParticleModes = ['preset', 'custom'];
+    const allowedSizes = ['small', 'medium', 'large'];
+    const allowedOpacities = ['subtle', 'medium', 'vivid'];
+
+    const particleMode = allowedParticleModes.includes(data?.particleMode)
+      ? data.particleMode
+      : 'preset';
+    const particleSize = allowedSizes.includes(data?.particleSize)
+      ? data.particleSize
+      : 'medium';
+    const particleOpacity = allowedOpacities.includes(data?.particleOpacity)
+      ? data.particleOpacity
+      : 'medium';
+    const rawCustomImg = typeof data?.customParticleImage === 'string' ? data.customParticleImage.trim() : '';
+    const customParticleImage =
+      rawCustomImg &&
+      (rawCustomImg.startsWith('data:image/svg+xml') ||
+        rawCustomImg.startsWith('data:image/png') ||
+        rawCustomImg.startsWith('data:image/webp') ||
+        rawCustomImg.startsWith('https://') ||
+        rawCustomImg.startsWith('http://') ||
+        rawCustomImg.startsWith('/'))
+        ? rawCustomImg
+        : null;
+
     const sanitized = {
       enabled: Boolean(data?.enabled) && activeEffect !== 'none',
       activeEffect,
@@ -2977,14 +3081,98 @@ export class CmsService implements OnModuleInit {
       customColor,
       showDecorations: data?.showDecorations !== false,
       disableOnMobile: Boolean(data?.disableOnMobile),
+      particleMode,
+      customParticleImage,
+      particleSize,
+      particleOpacity,
     };
 
     await this.updateSiteSetting('site:seasonal_effect', sanitized, 'appearance', true);
     return sanitized;
   }
 
+  // 8.05 Global Floating Action Button (WhatsApp / Chat / Custom CTA)
+  async getFloatingButtonSettings(): Promise<any> {
+    const cacheKey = 'cms:floating_button';
+    const cached = this.cache.get(cacheKey);
+    if (cached) return cached;
+
+    const setting = await this.prisma.siteSetting.findUnique({
+      where: { key: 'site:floating_button' },
+    });
+
+    const defaults = {
+      enabled: true,
+      icon: 'whatsapp',
+      customIconUrl: null as string | null,
+      bgColor: '#128C7E',
+      hoverColor: '#075E54',
+      iconColor: '#ffffff',
+      showPulse: true,
+      pulseColor: '#10b981',
+      label: 'Chat on WhatsApp',
+      url: 'https://wa.me/919876543210',
+      openInNewTab: true,
+    };
+
+    const merged = !setting || typeof setting.value !== 'object' || setting.value === null
+      ? defaults
+      : {
+          ...defaults,
+          ...(setting.value as Record<string, any>),
+        };
+
+    const result = {
+      ...merged,
+      customIconUrl: this.externalizeDataUri('floating-icon', merged.customIconUrl),
+    };
+    this.cache.set(cacheKey, result, 300);
+    return result;
+  }
+
+  async updateFloatingButtonSettings(data: any): Promise<any> {
+    const allowedIcons = ['whatsapp', 'message', 'phone', 'mail', 'sparkles', 'custom'];
+    const icon = allowedIcons.includes(data?.icon) ? data.icon : 'whatsapp';
+    const safeHex = (val: unknown, fallback: string) =>
+      typeof val === 'string' && /^#[0-9a-fA-F]{6}$/.test(val.trim()) ? val.trim() : fallback;
+
+    const rawCustom = typeof data?.customIconUrl === 'string' ? data.customIconUrl.trim() : '';
+    const customIconUrl =
+      rawCustom &&
+      (rawCustom.startsWith('data:image/svg+xml') ||
+        rawCustom.startsWith('data:image/png') ||
+        rawCustom.startsWith('data:image/webp') ||
+        rawCustom.startsWith('https://') ||
+        rawCustom.startsWith('http://') ||
+        rawCustom.startsWith('/'))
+        ? rawCustom
+        : null;
+
+    const sanitized = {
+      enabled: data?.enabled !== false,
+      icon,
+      customIconUrl,
+      bgColor: safeHex(data?.bgColor, '#128C7E'),
+      hoverColor: safeHex(data?.hoverColor, '#075E54'),
+      iconColor: safeHex(data?.iconColor, '#ffffff'),
+      showPulse: data?.showPulse !== false,
+      pulseColor: safeHex(data?.pulseColor, '#10b981'),
+      label: typeof data?.label === 'string' && data.label.trim() ? data.label.trim() : 'Chat on WhatsApp',
+      url: typeof data?.url === 'string' && data.url.trim() ? data.url.trim() : 'https://wa.me/919876543210',
+      openInNewTab: data?.openInNewTab !== false,
+    };
+
+    await this.updateSiteSetting('site:floating_button', sanitized, 'appearance', true);
+    this.invalidateCmsCache();
+    return sanitized;
+  }
+
   // 8.1 Custom Scripts & Analytics (Google Analytics, GTM, Meta Pixel, Custom Head/Body Code)
   async getScriptSettings(): Promise<any> {
+    const cacheKey = 'cms:script_settings';
+    const cached = this.cache.get(cacheKey);
+    if (cached) return cached;
+
     const setting = await this.prisma.siteSetting.findUnique({
       where: { key: 'scripts:configuration' },
     });
@@ -3006,14 +3194,14 @@ export class CmsService implements OnModuleInit {
       footerScripts: '',
     };
 
-    if (!setting) {
-      return defaults;
-    }
-
-    return {
-      ...defaults,
-      ...(typeof setting.value === 'object' && setting.value !== null ? setting.value : {}),
-    };
+    const result = !setting
+      ? defaults
+      : {
+          ...defaults,
+          ...(typeof setting.value === 'object' && setting.value !== null ? setting.value : {}),
+        };
+    this.cache.set(cacheKey, result, 300);
+    return result;
   }
 
   async updateScriptSettings(data: any): Promise<any> {
@@ -3022,6 +3210,83 @@ export class CmsService implements OnModuleInit {
 
 
   // 9. Dynamic Pages & Sections
+  async getAdminDashboardMetrics(): Promise<{
+    pages: number;
+    publishedPages: number;
+    blogs: number;
+    publishedBlogs: number;
+    services: number;
+    activeServices: number;
+    clients: number;
+    activeClients: number;
+    partners: number;
+    activePartners: number;
+    bookings: number;
+    upcomingBookings: number;
+    inquiries: number;
+    newInquiries: number;
+    media: number;
+  }> {
+    const cacheKey = 'cms:dashboard_metrics';
+    const cached = this.cache.get<any>(cacheKey);
+    if (cached) return cached;
+
+    const todayStr = new Date().toISOString().split('T')[0];
+    const [
+      pages,
+      publishedPages,
+      blogs,
+      publishedBlogs,
+      services,
+      activeServices,
+      clients,
+      activeClients,
+      partners,
+      activePartners,
+      bookings,
+      upcomingBookings,
+      inquiries,
+      newInquiries,
+      media,
+    ] = await Promise.all([
+      this.prisma.page.count({ where: { deletedAt: null } }),
+      this.prisma.page.count({ where: { deletedAt: null, status: 'PUBLISHED' } }),
+      this.prisma.blogPost.count({ where: { deletedAt: null } }),
+      this.prisma.blogPost.count({ where: { deletedAt: null, status: 'PUBLISHED' } }),
+      this.prisma.service.count({ where: { deletedAt: null } }),
+      this.prisma.service.count({ where: { deletedAt: null, status: 'PUBLISHED' } }),
+      this.prisma.client.count(),
+      this.prisma.client.count({ where: { isFeatured: true } }),
+      this.prisma.partner.count(),
+      this.prisma.partner.count({ where: { status: 'PUBLISHED' } }),
+      this.prisma.booking.count(),
+      this.prisma.booking.count({ where: { date: { gte: todayStr }, status: { not: 'CANCELLED' } } }),
+      this.prisma.contactSubmission.count(),
+      this.prisma.contactSubmission.count({ where: { status: 'NEW' } }),
+      this.prisma.media.count({ where: { deletedAt: null } }),
+    ]);
+
+    const metrics = {
+      pages,
+      publishedPages,
+      blogs,
+      publishedBlogs,
+      services,
+      activeServices,
+      clients,
+      activeClients,
+      partners,
+      activePartners,
+      bookings,
+      upcomingBookings,
+      inquiries,
+      newInquiries,
+      media,
+    };
+    this.cache.set(cacheKey, metrics, 15);
+    return metrics;
+  }
+
   async getPagesMetrics(): Promise<{ total: number; published: number }> {
     const [total, published] = await Promise.all([
       this.prisma.page.count({ where: { deletedAt: null } }),
@@ -3054,6 +3319,10 @@ export class CmsService implements OnModuleInit {
   }
 
   async getAllPages(summaryOnly = false): Promise<any[]> {
+    const cacheKey = `cms:pages:${summaryOnly ? 'summary' : 'full'}`;
+    const cached = this.cache.get<any[]>(cacheKey);
+    if (cached) return cached;
+
     if (summaryOnly) {
       const pages = await this.prisma.page.findMany({
         where: { deletedAt: null },
@@ -3074,7 +3343,7 @@ export class CmsService implements OnModuleInit {
           },
         },
       });
-      return pages.map((page) => ({
+      const summaryResult = pages.map((page) => ({
         id: page.id,
         slug: page.slug,
         title: page.title,
@@ -3087,6 +3356,8 @@ export class CmsService implements OnModuleInit {
         createdAt: page.createdAt,
         updatedAt: page.updatedAt,
       }));
+      this.cache.set(cacheKey, summaryResult, 120);
+      return summaryResult;
     }
 
     let pages = await this.prisma.page.findMany({
@@ -3138,42 +3409,45 @@ export class CmsService implements OnModuleInit {
       },
     ];
 
-    for (const item of coreLegalPages) {
-      if (!pages.some((p) => p.slug === item.slug)) {
-        try {
-          const existing = await this.prisma.page.findFirst({
-            where: { slug: item.slug, deletedAt: null },
-            include: {
-              sections: { orderBy: { displayOrder: 'asc' } },
-              seoMetadata: {
-                include: { ogImage: { select: { variants: true } } },
+    if (!this.coreLegalPagesEnsured) {
+      for (const item of coreLegalPages) {
+        if (!pages.some((p) => p.slug === item.slug)) {
+          try {
+            const existing = await this.prisma.page.findFirst({
+              where: { slug: item.slug, deletedAt: null },
+              include: {
+                sections: { orderBy: { displayOrder: 'asc' } },
+                seoMetadata: {
+                  include: { ogImage: { select: { variants: true } } },
+                },
               },
-            },
-          });
-          if (existing) {
-            pages.push(existing);
-            continue;
-          }
+            });
+            if (existing) {
+              pages.push(existing);
+              continue;
+            }
 
-          const created = await this.prisma.page.create({
-            data: {
-              title: item.title,
-              slug: item.slug,
-              description: item.description,
-              layoutType: 'DEFAULT',
-              status: 'PUBLISHED',
-              publishedAt: new Date(),
-            },
-            include: {
-              sections: true,
-              seoMetadata: {
-                include: { ogImage: { select: { variants: true } } },
+            const created = await this.prisma.page.create({
+              data: {
+                title: item.title,
+                slug: item.slug,
+                description: item.description,
+                layoutType: 'DEFAULT',
+                status: 'PUBLISHED',
+                publishedAt: new Date(),
               },
-            },
-          });
-          pages.push(created);
-        } catch {}
+              include: {
+                sections: true,
+                seoMetadata: {
+                  include: { ogImage: { select: { variants: true } } },
+                },
+              },
+            });
+            pages.push(created);
+          } catch {}
+        }
       }
+      this.coreLegalPagesEnsured = true;
     }
 
     // Deduplicate pages by slug to ensure clean management list
@@ -3185,7 +3459,7 @@ export class CmsService implements OnModuleInit {
     }
     pages = Array.from(uniqueBySlug.values());
 
-    return pages.map((page) => ({
+    const fullResult = pages.map((page) => ({
       id: page.id,
       slug: page.slug,
       title: page.title,
@@ -3215,6 +3489,8 @@ export class CmsService implements OnModuleInit {
           }
         : null,
     }));
+    this.cache.set('cms:pages:full', fullResult, 120);
+    return fullResult;
   }
 
   async createPage(body: {
@@ -3301,6 +3577,7 @@ export class CmsService implements OnModuleInit {
     if (!page) {
       throw new NotFoundException(`Page '${slug}' not found`);
     }
+    this.assertNoConcurrencyConflict(page.updatedAt, body.expectedUpdatedAt, body.forceOverwrite);
 
     const updateData: any = {};
     if (body.title !== undefined) updateData.title = body.title;
@@ -3770,6 +4047,10 @@ export class CmsService implements OnModuleInit {
 
   // 10. Dynamic Navigation
   async getNavigationByKey(key: string): Promise<any> {
+    const cacheKey = `cms:navigation:${key}`;
+    const cached = this.cache.get(cacheKey);
+    if (cached) return cached;
+
     const nav = await this.prisma.navigation.findUnique({
       where: { key },
       include: {
@@ -3790,6 +4071,7 @@ export class CmsService implements OnModuleInit {
       throw new NotFoundException(`Navigation '${key}' not found in database`);
     }
 
+    this.cache.set(cacheKey, nav, 300);
     return nav;
   }
 
@@ -4349,16 +4631,224 @@ export class CmsService implements OnModuleInit {
     return map[normalized] || 'FEATURE_GRID';
   }
 
+  private assertNoConcurrencyConflict(
+    serverUpdatedAt?: Date | null,
+    expectedUpdatedAt?: string | null,
+    forceOverwrite?: boolean,
+  ): void {
+    if (
+      !forceOverwrite &&
+      expectedUpdatedAt &&
+      serverUpdatedAt &&
+      serverUpdatedAt.toISOString() !== expectedUpdatedAt
+    ) {
+      throw new ConflictException({
+        code: 'CONFLICT',
+        message:
+          'This record was modified by another admin while you were editing. Please reload the latest version before saving.',
+        serverUpdatedAt: serverUpdatedAt.toISOString(),
+      });
+    }
+  }
+
   invalidateCmsCache(): void {
     this.cache.deleteByPrefix('page:');
+    this.cache.deleteByPrefix('cms:');
     this.cache.delete('cms:header_data');
     this.cache.delete('cms:footer_data');
     this.cache.delete('cms:brand_settings');
   }
 
+  async getSectionByIdentifier(slug: string, identifier: string): Promise<any> {
+    const cacheKey = `cms:section:${slug}:${identifier}`;
+    const cached = this.cache.get<any>(cacheKey);
+    if (cached) return cached;
+
+    const candidateSlugs = this.resolveCandidateSlugs(slug);
+    const page = await this.prisma.page.findFirst({
+      where: {
+        slug: { in: candidateSlugs },
+        deletedAt: null,
+      },
+      select: { id: true, slug: true },
+    });
+    if (!page) throw new NotFoundException(`Page '${slug}' not found`);
+
+    const section = await this.prisma.pageSection.findFirst({
+      where: {
+        pageId: page.id,
+        OR: [
+          { sectionIdentifier: identifier },
+          ...(identifier === 'client-testimonials' ? [{ componentType: 'TESTIMONIAL_SLIDER' as any }] : []),
+        ],
+      },
+      orderBy: { displayOrder: 'asc' },
+    });
+
+    if (!section) {
+      throw new NotFoundException(`Section '${identifier}' not found on page '${slug}'`);
+    }
+
+    this.cache.set(cacheKey, section, 60);
+    return section;
+  }
+
+  async patchTestimonialItem(
+    sectionId: string,
+    body: {
+      listType?: 'videos' | 'reviews';
+      action: 'upsert' | 'delete' | 'bulk-delete' | 'toggle' | 'bulk-toggle' | 'reorder' | 'settings';
+      item?: any;
+      itemId?: string;
+      itemIds?: string[];
+      orderedIds?: string[];
+      isActive?: boolean;
+      settings?: Record<string, any>;
+      baseUpdatedAt?: string | null;
+      forceOverwrite?: boolean;
+    },
+  ): Promise<any> {
+    const updatedSection = await this.prisma.$transaction(async (tx) => {
+      const section = await tx.pageSection.findUnique({ where: { id: sectionId } });
+      if (!section) throw new NotFoundException(`Section '${sectionId}' not found`);
+
+      const currentPayload: Record<string, any> =
+        section.contentPayload && typeof section.contentPayload === 'object'
+          ? { ...(section.contentPayload as Record<string, any>) }
+          : {};
+
+      const listKey = body.listType === 'videos' ? 'videoTestimonials' : 'textTestimonials';
+      const currentList: any[] = Array.isArray(currentPayload[listKey])
+        ? [...currentPayload[listKey]]
+        : [];
+      const nowIso = new Date().toISOString();
+      let nextIsActive = section.isActive;
+
+      if (body.action === 'settings') {
+        if (body.settings && typeof body.settings === 'object') {
+          const { videoTestimonials: _v, textTestimonials: _t, ...restSettings } = body.settings;
+          Object.assign(currentPayload, restSettings);
+        }
+        if (typeof body.isActive === 'boolean') {
+          nextIsActive = body.isActive;
+        }
+      } else if (body.action === 'upsert' && body.item) {
+        const targetId = body.item.id;
+        const existingIdx = targetId ? currentList.findIndex((x) => x?.id === targetId) : -1;
+
+        if (existingIdx >= 0) {
+          const existingItem = currentList[existingIdx];
+          const serverItemUpdatedAt = existingItem?.updatedAt;
+          if (
+            !body.forceOverwrite &&
+            body.baseUpdatedAt &&
+            serverItemUpdatedAt &&
+            serverItemUpdatedAt !== body.baseUpdatedAt
+          ) {
+            throw new ConflictException({
+              code: 'CONFLICT',
+              message:
+                'This testimonial was modified by another admin while you were editing it. Reload the latest version or choose to overwrite.',
+              currentItem: existingItem,
+              sectionUpdatedAt: section.updatedAt.toISOString(),
+            });
+          }
+          currentList[existingIdx] = {
+            ...existingItem,
+            ...body.item,
+            updatedAt: nowIso,
+          };
+        } else {
+          currentList.push({
+            ...body.item,
+            id: targetId || `${body.listType === 'videos' ? 'vid' : 'text'}-${Date.now()}`,
+            updatedAt: nowIso,
+          });
+        }
+        currentPayload[listKey] = currentList;
+      } else if (body.action === 'delete' && body.itemId) {
+        currentPayload[listKey] = currentList.filter((x) => x?.id !== body.itemId);
+      } else if (body.action === 'bulk-delete' && Array.isArray(body.itemIds)) {
+        const removeSet = new Set(body.itemIds);
+        currentPayload[listKey] = currentList.filter((x) => !removeSet.has(x?.id));
+      } else if (body.action === 'toggle' && body.itemId) {
+        currentPayload[listKey] = currentList.map((x) =>
+          x?.id === body.itemId
+            ? {
+                ...x,
+                isActive: typeof body.isActive === 'boolean' ? body.isActive : x?.isActive === false,
+                updatedAt: nowIso,
+              }
+            : x,
+        );
+      } else if (body.action === 'bulk-toggle' && Array.isArray(body.itemIds)) {
+        const targetSet = new Set(body.itemIds);
+        currentPayload[listKey] = currentList.map((x) =>
+          targetSet.has(x?.id)
+            ? { ...x, isActive: Boolean(body.isActive), updatedAt: nowIso }
+            : x,
+        );
+      } else if (body.action === 'reorder' && Array.isArray(body.orderedIds)) {
+        const byId = new Map(currentList.map((x) => [x?.id, x]));
+        const reordered: any[] = [];
+        for (const id of body.orderedIds) {
+          const found = byId.get(id);
+          if (found) {
+            reordered.push(found);
+            byId.delete(id);
+          }
+        }
+        // Preserve any items concurrently added by another admin
+        for (const remaining of byId.values()) {
+          reordered.push(remaining);
+        }
+        currentPayload[listKey] = reordered;
+      }
+
+      return tx.pageSection.update({
+        where: { id: sectionId },
+        data: {
+          contentPayload: currentPayload,
+          isActive: nextIsActive,
+        },
+      });
+    });
+
+    this.invalidateCmsCache();
+    const updatedAtIso = updatedSection.updatedAt?.toISOString?.() || new Date().toISOString();
+    this.realtime.emit({
+      entity: 'testimonial',
+      action: body.action === 'delete' || body.action === 'bulk-delete' ? 'deleted' : 'updated',
+      id: sectionId,
+      updatedAt: updatedAtIso,
+      meta: { listType: body.listType, itemId: body.itemId || body.item?.id },
+    });
+    this.realtime.emit({
+      entity: 'cms.section',
+      action: 'updated',
+      id: sectionId,
+      updatedAt: updatedAtIso,
+    });
+
+    return updatedSection;
+  }
+
   async updateSection(id: string, payload: any): Promise<any> {
     const section = await this.prisma.pageSection.findUnique({ where: { id } });
     if (!section) throw new NotFoundException(`Section '${id}' not found`);
+
+    if (
+      payload.expectedUpdatedAt &&
+      !payload.forceOverwrite &&
+      section.updatedAt.toISOString() !== payload.expectedUpdatedAt
+    ) {
+      throw new ConflictException({
+        code: 'CONFLICT',
+        message:
+          'This section was updated by another admin while you were editing. Reload the latest version before saving.',
+        currentRecord: section,
+      });
+    }
 
     const data: any = {
       ...(payload.contentPayload !== undefined ? { contentPayload: payload.contentPayload } : {}),
@@ -4375,6 +4865,25 @@ export class CmsService implements OnModuleInit {
       data,
     });
     this.invalidateCmsCache();
+
+    const updatedAtIso = res.updatedAt?.toISOString?.() || new Date().toISOString();
+    this.realtime.emit({
+      entity: 'cms.section',
+      action: 'updated',
+      id,
+      updatedAt: updatedAtIso,
+    });
+    if (
+      res.sectionIdentifier === 'client-testimonials' ||
+      res.componentType === 'TESTIMONIAL_SLIDER'
+    ) {
+      this.realtime.emit({
+        entity: 'testimonial',
+        action: 'updated',
+        id,
+        updatedAt: updatedAtIso,
+      });
+    }
     return res;
   }
 
@@ -4445,6 +4954,10 @@ export class CmsService implements OnModuleInit {
   }
 
   async getClients(status?: string): Promise<any[]> {
+    const cacheKey = `cms:clients:${status || 'ALL'}`;
+    const cached = this.cache.get<any[]>(cacheKey);
+    if (cached) return cached;
+
     const where: any = {};
     if (status && status !== 'ALL') {
       if (status === 'PUBLISHED') {
@@ -4460,7 +4973,7 @@ export class CmsService implements OnModuleInit {
         logoLight: { select: { variants: true } },
       },
     });
-    return clients.map((c) => {
+    const result = clients.map((c) => {
       const isPublic = c.isFeatured !== false;
       return {
         id: c.id,
@@ -4475,6 +4988,8 @@ export class CmsService implements OnModuleInit {
         createdAt: c.createdAt,
       };
     });
+    this.cache.set(cacheKey, result, 120);
+    return result;
   }
 
   async createClient(body: {
@@ -4941,13 +5456,16 @@ export class CmsService implements OnModuleInit {
       displayOrder?: number;
       status?: any;
       showOnHomepage?: boolean;
+      expectedUpdatedAt?: string;
+      forceOverwrite?: boolean;
     },
   ): Promise<any> {
     const existing = await this.prisma.partner.findUnique({
       where: { id },
-      select: { id: true, logoId: true, logoDarkId: true },
+      select: { id: true, logoId: true, logoDarkId: true, updatedAt: true },
     });
     if (!existing) throw new NotFoundException(`Partner '${id}' not found`);
+    this.assertNoConcurrencyConflict(existing.updatedAt, body.expectedUpdatedAt, body.forceOverwrite);
 
     // Update logo media
     if (body.logoUrl !== undefined) {

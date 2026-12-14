@@ -19,11 +19,6 @@ const SearchModal = dynamic(
   { ssr: false }
 );
 
-const GlobalWebsiteLoader = dynamic(
-  () => import('@/components/motion/global-website-loader').then((mod) => mod.GlobalWebsiteLoader),
-  { ssr: false }
-);
-
 const PwaManager = dynamic(
   () => import('@/components/pwa/pwa-manager').then((mod) => mod.PwaManager),
   { ssr: false }
@@ -42,6 +37,14 @@ const SeasonalEffectsOverlay = dynamic(
   { ssr: false }
 );
 
+const FloatingActionButton = dynamic(
+  () =>
+    import('@/components/floating-action-button').then(
+      (mod) => mod.FloatingActionButton
+    ),
+  { ssr: false }
+);
+
 import { DynamicBrandStyleTag } from '@/components/branding-provider';
 import { SmoothScrollProvider } from '@/components/smooth-scroll-provider';
 import { RouteProgressBar } from '@/components/motion';
@@ -51,6 +54,7 @@ import {
   getPublicGlobalSeo,
   getSeasonalEffectSettings,
 } from '@/lib/api';
+import { getFloatingButtonSettings } from '@/lib/api/cms';
 import { ScriptInjector } from '@/components/script-injector';
 import { getSiteUrl } from '@/lib/site-url';
 
@@ -139,11 +143,12 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [headerData, scriptSettings, globalSeo, seasonalEffects] = await Promise.all([
+  const [headerData, scriptSettings, globalSeo, seasonalEffects, floatingButton] = await Promise.all([
     getHeaderData(),
     getScriptSettings().catch(() => null),
     getPublicGlobalSeo().catch(() => null),
     getSeasonalEffectSettings().catch(() => null),
+    getFloatingButtonSettings().catch(() => null),
   ]);
 
   const companyName = globalSeo?.organizationName || headerData.branding?.companyName || 'Gypsym Technology';
@@ -197,6 +202,7 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <meta name="referrer" content="strict-origin-when-cross-origin" />
         <link rel="icon" type={isSvg ? 'image/svg+xml' : 'image/x-icon'} href={rawFavicon} />
         <link rel="shortcut icon" href={rawFavicon} />
         <link rel="apple-touch-icon" href={rawFavicon} />
@@ -217,13 +223,13 @@ export default async function RootLayout({
       >
         <ThemeProvider defaultTheme="light">
           <SmoothScrollProvider>
-            <GlobalWebsiteLoader brand={headerData?.branding} />
             <RouteProgressBar />
             <Header />
             <main className="flex-1">{children}</main>
             <Footer />
             <SearchModal />
             <SeasonalEffectsOverlay config={seasonalEffects} />
+            <FloatingActionButton config={floatingButton} />
             <PwaManager />
             <WebVitalsReporter />
           </SmoothScrollProvider>

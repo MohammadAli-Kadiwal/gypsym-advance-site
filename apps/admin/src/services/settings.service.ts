@@ -114,4 +114,13 @@ export const settingsService = {
   async updateSeasonalEffects(data: any): Promise<any> {
     return api.put<any>('/settings/seasonal-effects', data);
   },
+
+  // 12. Global Floating Action Button
+  async getFloatingButton(): Promise<any> {
+    return api.get<any>('/settings/floating-button');
+  },
+
+  async updateFloatingButton(data: any): Promise<any> {
+    return api.put<any>('/settings/floating-button', data);
+  },
 };

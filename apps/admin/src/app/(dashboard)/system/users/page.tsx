@@ -28,6 +28,7 @@ import {
 import { usersService } from '@/services/users.service';
 import { notify } from '@/lib/notifications';
 import { normalizeErrorMessage, ERROR_MESSAGES, SUCCESS_MESSAGES } from '@/lib/api-client';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 import { useAuth } from '@/lib/auth-context';
 import { formatDateTime } from '@/lib/utils';
 import { AdminContentContainer, AdminPageHeader, AdminLoadingState } from '@/components/layout/admin-page';
@@ -115,6 +116,10 @@ export default function UsersAdminPage() {
   React.useEffect(() => {
     loadUsers();
   }, [loadUsers]);
+
+  useRealtimeEvent(['user'], () => {
+    loadUsers();
+  });
 
   // Derived: existing super admin count (excluding the user being edited)
   const existingSuperAdmin = React.useMemo(() => {

@@ -27,6 +27,7 @@ import { BaseRecord, ItemStatus } from '@/lib/store';
 import { formatDate } from '@/lib/utils';
 import { notify } from '@/lib/notifications';
 import { fetchApi, normalizeErrorMessage } from '@/lib/api-client';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 import { Linkedin, Twitter, Github } from 'lucide-react';
 import { StatusToggleField } from '@/components/crud/status-toggle-field';
 import { AdminPageLoadingState } from '@/components/layout/admin-page';
@@ -538,6 +539,10 @@ export default function TeamAdminPage() {
   React.useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useRealtimeEvent(['team'], () => {
+    loadData();
+  });
 
   function handleCloseEdit() {
     setEditOpen(false);

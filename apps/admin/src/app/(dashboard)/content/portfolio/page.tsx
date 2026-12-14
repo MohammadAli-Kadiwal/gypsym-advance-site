@@ -38,6 +38,7 @@ import {
 } from '@/components/ui/dialog';
 import { formatDate, formatDateDDMMYYYY, cn } from '@/lib/utils';
 import { fetchApi, normalizeErrorMessage } from '@/lib/api-client';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 import { notify } from '@/lib/notifications';
 import { BaseRecord, ItemStatus } from '@/lib/store';
 import { AdminContentContainer, AdminPageHeader } from '@/components/layout/admin-page';
@@ -989,6 +990,10 @@ export default function PortfolioAdminPage() {
   React.useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useRealtimeEvent(['portfolio', 'cms.section'], () => {
+    loadData();
+  });
 
   // Update setting toggle
   const handleUpdateSettingToggle = async (key: string, value: boolean) => {

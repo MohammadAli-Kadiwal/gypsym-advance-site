@@ -4,6 +4,7 @@ import * as React from 'react';
 import { inquiriesService } from '@/services/inquiries.service';
 import { bookingsService } from '@/services/bookings.service';
 import { notify } from '@/lib/notifications';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 
 export type NotificationCategory = 'INQUIRY' | 'BOOKING' | 'SECURITY' | 'SYSTEM';
 
@@ -123,9 +124,14 @@ export function SystemNotificationsProvider({ children }: { children: React.Reac
     const { readIds, deletedIds } = getStoredSets();
     const collected: SystemNotificationItem[] = [];
 
-    // 1. Fetch live inquiries from backend
-    try {
-      const inquiriesRes: any = await inquiriesService.getAll({ limit: 25 });
+    const [inquiriesResult, bookingsResult] = await Promise.allSettled([
+      inquiriesService.getAll({ limit: 25 }),
+      bookingsService.getAll({ limit: 25 }),
+    ]);
+
+    // 1. Collect live inquiries from backend
+    if (inquiriesResult.status === 'fulfilled') {
+      const inquiriesRes: any = inquiriesResult.value;
       if (inquiriesRes && Array.isArray(inquiriesRes.items)) {
         inquiriesRes.items.forEach((item: any) => {
           const notifId = `inquiry-${item.id}`;
@@ -155,13 +161,11 @@ export function SystemNotificationsProvider({ children }: { children: React.Reac
           });
         });
       }
-    } catch {
-      // Inquiries fetch optional failure (offline or unauthenticated)
     }
 
-    // 2. Fetch live discovery call bookings from backend
-    try {
-      const bookingsRes: any = await bookingsService.getAll({ limit: 25 });
+    // 2. Collect live discovery call bookings from backend
+    if (bookingsResult.status === 'fulfilled') {
+      const bookingsRes: any = bookingsResult.value;
       if (bookingsRes && Array.isArray(bookingsRes.items)) {
         bookingsRes.items.forEach((item: any) => {
           const notifId = `booking-${item.id}`;
@@ -188,8 +192,6 @@ export function SystemNotificationsProvider({ children }: { children: React.Reac
           });
         });
       }
-    } catch {
-      // Bookings fetch optional failure
     }
 
     // 3. Add baseline system & security signals
@@ -212,9 +214,16 @@ export function SystemNotificationsProvider({ children }: { children: React.Reac
   React.useEffect(() => {
     fetchDynamicNotifications();
 
-    // Re-check periodically and on window focus
-    const interval = setInterval(fetchDynamicNotifications, 45000);
-    const handleFocus = () => fetchDynamicNotifications();
+    let lastFocusCheck = Date.now();
+    // Re-check periodically (fallback) and on throttled window focus
+    const interval = setInterval(fetchDynamicNotifications, 60000);
+    const handleFocus = () => {
+      const now = Date.now();
+      if (now - lastFocusCheck > 30000) {
+        lastFocusCheck = now;
+        fetchDynamicNotifications();
+      }
+    };
     window.addEventListener('focus', handleFocus);
 
     return () => {
@@ -222,6 +231,10 @@ export function SystemNotificationsProvider({ children }: { children: React.Reac
       window.removeEventListener('focus', handleFocus);
     };
   }, [fetchDynamicNotifications]);
+
+  useRealtimeEvent(['inquiry', 'booking'], () => {
+    fetchDynamicNotifications();
+  });
 
   const markAsRead = React.useCallback(
     async (id: string) => {
