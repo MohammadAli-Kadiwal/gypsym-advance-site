@@ -23,6 +23,7 @@ export interface FloatingButtonConfig {
   label?: string;
   url?: string;
   openInNewTab?: boolean;
+  position?: 'left' | 'right';
 }
 
 export function FloatingActionButton({
@@ -40,6 +41,7 @@ export function FloatingActionButton({
   const pulseColor = config.pulseColor || '#10b981';
   const label = config.label || 'Chat on WhatsApp';
   const openInNewTab = config.openInNewTab !== false;
+  const isLeft = config.position === 'left';
 
   const renderIcon = () => {
     if (config.icon === 'custom' && config.customIconUrl) {
@@ -76,7 +78,7 @@ export function FloatingActionButton({
   return (
     <aside
       aria-label="Direct contact action"
-      className="fixed bottom-6 right-6 z-50 pointer-events-auto"
+      className={`fixed bottom-6 ${isLeft ? 'left-6' : 'right-6'} z-50 pointer-events-auto`}
     >
       <a
         href={config.url}
@@ -92,7 +94,13 @@ export function FloatingActionButton({
         className="relative flex items-center justify-center h-12 w-12 sm:h-13 sm:w-13 rounded-full hover:scale-110 active:scale-95 transition-all duration-200 focus:outline-none cursor-pointer group"
         aria-label={label}
       >
-        <span className="pointer-events-none absolute right-full mr-3 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg bg-neutral-900/90 backdrop-blur-sm px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-all duration-200 group-hover:opacity-100 group-hover:-translate-x-1 hidden sm:block">
+        <span
+          className={`pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg bg-neutral-900/90 backdrop-blur-sm px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-all duration-200 group-hover:opacity-100 hidden sm:block ${
+            isLeft
+              ? 'left-full ml-3 group-hover:translate-x-1'
+              : 'right-full mr-3 group-hover:-translate-x-1'
+          }`}
+        >
           {label}
         </span>
 

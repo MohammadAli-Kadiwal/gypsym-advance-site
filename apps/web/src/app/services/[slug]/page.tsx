@@ -175,7 +175,7 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
   }
 
   return (
-    <div className="w-full bg-[#f4f3ef] min-h-screen">
+    <div className="w-full bg-[#f4f3ef] dark:bg-[#09090b] min-h-screen">
       <JsonLd data={breadcrumbSchema} />
       <JsonLd data={customStructuredData || serviceSchema} />
       {faqSchema && !customStructuredData && <JsonLd data={faqSchema} />}
@@ -222,25 +222,25 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
                   <span className="inline-block w-2 h-2 rounded-full bg-[#d9287c]" />
                   <span>OUR STRATEGIC APPROACH</span>
                 </div>
-                <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 leading-[1.15] sm:leading-[1.12]">
+                <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 dark:text-white leading-[1.15] sm:leading-[1.12]">
                   Engineered for Speed, Scalability, and{' '}
-                  <span className="font-serif italic font-normal text-neutral-900">Commercial Lift</span>
+                  <span className="font-serif italic font-normal text-neutral-900 dark:text-white">Commercial Lift</span>
                 </h2>
-                <p className="text-base sm:text-lg text-neutral-700 leading-relaxed max-w-2xl">
+                <p className="text-base sm:text-lg text-neutral-700 dark:text-neutral-300 leading-relaxed max-w-2xl">
                   {service.shortDescription}
                 </p>
 
                 {/* Technologies Pill Tags */}
                 {service.technologies && service.technologies.length > 0 && (
                   <div className="pt-4">
-                    <p className="text-xs font-semibold tracking-wider uppercase text-neutral-500 mb-2.5">
+                    <p className="text-xs font-semibold tracking-wider uppercase text-neutral-500 dark:text-neutral-400 mb-2.5">
                       Core Tech Stack & Tooling
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {service.technologies.map((tech, idx) => (
                         <span
                           key={idx}
-                          className="inline-flex items-center px-3 py-1 rounded-lg text-xs font-medium bg-white text-neutral-800 border border-neutral-200/80 shadow-xs"
+                          className="inline-flex items-center px-3 py-1 rounded-lg text-xs font-medium bg-white dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200 border border-neutral-200/80 dark:border-neutral-800 shadow-xs"
                         >
                           {tech}
                         </span>
@@ -250,24 +250,24 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
                 )}
               </div>
 
-              <div className="lg:col-span-7 bg-white rounded-2xl border border-neutral-200/80 p-6 sm:p-8 space-y-5 shadow-xs">
-                <h3 className="text-lg sm:text-xl font-bold text-neutral-900 flex items-center gap-2">
+              <div className="lg:col-span-7 bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 p-6 sm:p-8 space-y-5 shadow-xs">
+                <h3 className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2">
                   <Workflow className="w-5 h-5 text-[#d9287c]" />
                   <span>Deep Technical Implementation</span>
                 </h3>
-                <p className="text-sm sm:text-[15px] leading-relaxed text-neutral-700">
+                <p className="text-sm sm:text-[15px] leading-relaxed text-neutral-700 dark:text-neutral-300">
                   {service.detailedContent}
                 </p>
 
                 {service.deliverables && service.deliverables.length > 0 && (
-                  <div className="pt-3 border-t border-neutral-200/60">
-                    <p className="text-xs font-semibold tracking-wider uppercase text-neutral-500 mb-3">
+                  <div className="pt-3 border-t border-neutral-200/60 dark:border-neutral-800">
+                    <p className="text-xs font-semibold tracking-wider uppercase text-neutral-500 dark:text-neutral-400 mb-3">
                       Guaranteed Project Deliverables
                     </p>
                     <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {service.deliverables.map((item, idx) => (
-                        <li key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-neutral-700">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <li key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                           <span>{item}</span>
                         </li>
                       ))}
@@ -290,11 +290,11 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
                   <span className="inline-block w-2 h-2 rounded-full bg-[#d9287c]" />
                   <span>HOW WE EXECUTE</span>
                 </div>
-                <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 leading-[1.15] sm:leading-[1.12] whitespace-pre-line">
+                <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 dark:text-white leading-[1.15] sm:leading-[1.12] whitespace-pre-line">
                   Our 4-Step Engineering{' '}
-                  <span className="font-serif italic font-normal text-neutral-900">Playbook</span>
+                  <span className="font-serif italic font-normal text-neutral-900 dark:text-white">Playbook</span>
                 </h2>
-                <p className="text-base sm:text-lg text-neutral-700 leading-relaxed max-w-2xl mx-auto pt-1">
+                <p className="text-base sm:text-lg text-neutral-700 dark:text-neutral-300 leading-relaxed max-w-2xl mx-auto pt-1">
                   A predictable, transparent workflow designed for zero surprises and rapid delivery.
                 </p>
               </div>
@@ -303,9 +303,9 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {service.process.map((step, idx) => (
                 <ScrollReveal key={idx} direction="up" delay={idx * 80} intensity="subtle">
-                  <div className="h-full rounded-2xl bg-white border border-neutral-200/80 p-6 flex flex-col justify-between shadow-xs relative overflow-hidden group hover:border-neutral-300 transition-colors">
+                  <div className="h-full rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 p-6 flex flex-col justify-between shadow-xs relative overflow-hidden group hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors">
                     <div>
-                      <span className="text-3xl sm:text-4xl font-black text-neutral-200 group-hover:text-neutral-900 transition-colors font-mono">
+                      <span className="text-3xl sm:text-4xl font-black text-neutral-200 dark:text-neutral-700 group-hover:text-neutral-900 dark:group-hover:text-white transition-colors font-mono">
                         <AnimatedCounter
                           value={step.step}
                           duration={1.2}
@@ -314,10 +314,10 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
                           once={false}
                         />
                       </span>
-                      <h3 className="mt-3 text-base sm:text-lg font-bold text-neutral-900">
+                      <h3 className="mt-3 text-base sm:text-lg font-bold text-neutral-900 dark:text-white">
                         {step.title}
                       </h3>
-                      <p className="mt-2 text-xs sm:text-sm text-neutral-600 leading-relaxed">
+                      <p className="mt-2 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
                         {step.description}
                       </p>
                     </div>
@@ -339,9 +339,9 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
                   <span className="inline-block w-2 h-2 rounded-full bg-[#d9287c]" />
                   <span>MEASURABLE IMPACT</span>
                 </div>
-                <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 leading-[1.15] sm:leading-[1.12] whitespace-pre-line">
+                <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 dark:text-white leading-[1.15] sm:leading-[1.12] whitespace-pre-line">
                   Key Benefits for Your{' '}
-                  <span className="font-serif italic font-normal text-neutral-900">Bottom Line</span>
+                  <span className="font-serif italic font-normal text-neutral-900 dark:text-white">Bottom Line</span>
                 </h2>
               </div>
             </ScrollReveal>
@@ -349,14 +349,14 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
               {service.benefits.map((benefit, idx) => (
                 <ScrollReveal key={idx} direction="up" delay={idx * 60} intensity="subtle">
-                  <div className="h-full rounded-2xl border border-neutral-200/80 bg-white p-6 sm:p-7 shadow-xs hover:shadow-md transition-shadow">
-                    <div className="w-10 h-10 rounded-xl bg-[#f4f3ef] border border-neutral-200 flex items-center justify-center text-neutral-900 mb-4">
-                      <Check className="w-5 h-5 text-emerald-600" />
+                  <div className="h-full rounded-2xl border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 sm:p-7 shadow-xs hover:shadow-md transition-shadow">
+                    <div className="w-10 h-10 rounded-xl bg-[#f4f3ef] dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 flex items-center justify-center text-neutral-900 dark:text-white mb-4">
+                      <Check className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                     </div>
-                    <h3 className="text-base sm:text-lg font-bold text-neutral-900">
+                    <h3 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-white">
                       {benefit.title}
                     </h3>
-                    <p className="mt-2 text-xs sm:text-sm text-neutral-600 leading-relaxed">
+                    <p className="mt-2 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
                       {benefit.description}
                     </p>
                   </div>
@@ -384,14 +384,14 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
                     <span className="inline-block w-2 h-2 rounded-full bg-[#d9287c]" />
                     <span>COMPLEMENTARY SERVICES</span>
                   </div>
-                  <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-neutral-900">
+                  <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-neutral-900 dark:text-white">
                     Other Ways We Can{' '}
-                    <span className="font-serif italic font-normal text-neutral-900">Help You Scale</span>
+                    <span className="font-serif italic font-normal text-neutral-900 dark:text-white">Help You Scale</span>
                   </h2>
                 </div>
                 <Link
                   href="/services"
-                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-neutral-900 hover:text-[#d9287c] transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-neutral-900 dark:text-neutral-200 hover:text-[#d9287c] transition-colors"
                 >
                   <span>View All Services</span>
                   <ArrowRight className="w-4 h-4" />
@@ -404,22 +404,22 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
                 <ScrollReveal key={other.slug} direction="up" delay={idx * 80} intensity="subtle">
                   <Link
                     href={`/services/${other.slug}`}
-                    className="h-full group rounded-2xl border border-neutral-200/80 p-5 sm:p-6 hover:border-neutral-400 hover:shadow-md transition-all flex flex-col justify-between bg-white shadow-xs"
+                    className="h-full group rounded-2xl border border-neutral-200/80 dark:border-neutral-800 p-5 sm:p-6 hover:border-neutral-400 dark:hover:border-neutral-700 hover:shadow-md transition-all flex flex-col justify-between bg-white dark:bg-neutral-900 shadow-xs"
                   >
                     <div>
                       {other.category && (
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 block mb-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 dark:text-neutral-500 block mb-2">
                           {other.category}
                         </span>
                       )}
-                      <h3 className="text-base sm:text-lg font-bold text-neutral-900 group-hover:text-neutral-950 transition-colors">
+                      <h3 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-white group-hover:text-neutral-950 dark:group-hover:text-white transition-colors">
                         {other.title}
                       </h3>
-                      <p className="mt-2 text-xs sm:text-sm text-neutral-600 line-clamp-2">
+                      <p className="mt-2 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 line-clamp-2">
                         {other.tagline || other.shortDescription}
                       </p>
                     </div>
-                    <div className="mt-4 pt-3 border-t border-neutral-100 flex items-center justify-between text-xs font-semibold text-neutral-900">
+                    <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-xs font-semibold text-neutral-900 dark:text-neutral-200">
                       <span>Learn more</span>
                       <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                     </div>

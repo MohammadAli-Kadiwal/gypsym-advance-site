@@ -59,7 +59,7 @@ export default async function CookieDeclarationPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#fcfcfb] text-neutral-900 pt-28 sm:pt-32 lg:pt-36 pb-20 relative overflow-x-clip">
+    <main className="min-h-screen bg-[#fcfcfb] dark:bg-[#09090b] text-neutral-900 dark:text-neutral-100 pt-28 sm:pt-32 lg:pt-36 pb-20 relative overflow-x-clip">
       <JsonLd data={breadcrumbs} />
       <JsonLd data={webPageSchema} />
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -68,7 +68,7 @@ export default async function CookieDeclarationPage() {
           <div className="mb-8">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 text-xs font-mono text-neutral-500 hover:text-neutral-900 transition-colors"
+              className="inline-flex items-center gap-2 text-xs font-mono text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Return to Gypsym Home</span>
@@ -78,9 +78,9 @@ export default async function CookieDeclarationPage() {
 
         {/* Header */}
         <ScrollReveal direction="up" intensity="subtle">
-          <header className="border-b border-neutral-200 pb-10 mb-12">
+          <header className="border-b border-neutral-200 dark:border-neutral-800 pb-10 mb-12">
             <div className="flex flex-wrap items-center gap-2.5 mb-4">
-              <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200/60 text-xs font-mono font-semibold flex items-center gap-1.5">
+              <span className="px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/60 text-xs font-mono font-semibold flex items-center gap-1.5">
                 <Cookie className="w-3.5 h-3.5" />
                 <span>ePrivacy & GDPR Disclosures</span>
               </span>
@@ -89,10 +89,10 @@ export default async function CookieDeclarationPage() {
               </span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-neutral-900">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-neutral-900 dark:text-white">
               Cookie Declaration & Consent Policy
             </h1>
-            <p className="mt-4 text-base sm:text-lg text-neutral-600 max-w-3xl leading-relaxed">
+            <p className="mt-4 text-base sm:text-lg text-neutral-600 dark:text-neutral-400 max-w-3xl leading-relaxed">
               This declaration provides transparent information regarding browser cookies, local storage keys, and telemetry technologies utilized across Gypsym Technology platforms.
             </p>
           </header>
@@ -103,20 +103,20 @@ export default async function CookieDeclarationPage() {
           {cookieCategories.map((cat, idx) => (
             <ScrollReveal key={cat.name} direction="up" delay={idx * 60} intensity="subtle">
               <section
-                className="p-6 sm:p-8 rounded-2xl bg-white border border-neutral-200/90 shadow-xs space-y-5"
+                className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/90 dark:border-neutral-800 shadow-xs space-y-5"
               >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 dark:border-neutral-800 pb-4">
                 <div>
-                  <h2 className="text-lg font-bold text-neutral-900">{cat.name}</h2>
-                  <p className="text-xs sm:text-sm text-neutral-600 mt-1 max-w-2xl leading-relaxed">
+                  <h2 className="text-lg font-bold text-neutral-900 dark:text-white">{cat.name}</h2>
+                  <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mt-1 max-w-2xl leading-relaxed">
                     {cat.desc}
                   </p>
                 </div>
                 <span
                   className={`px-3 py-1 rounded-full text-xs font-mono font-semibold self-start sm:self-auto shrink-0 ${
                     cat.required
-                      ? 'bg-neutral-100 text-neutral-800 border border-neutral-200'
-                      : 'bg-emerald-50 text-emerald-700 border border-emerald-200/60'
+                      ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700'
+                      : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60'
                   }`}
                 >
                   {cat.required ? 'Strictly Necessary' : 'Optional / Configurable'}
@@ -127,16 +127,16 @@ export default async function CookieDeclarationPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs font-mono">
                   <thead>
-                    <tr className="border-b border-neutral-200 text-neutral-400 uppercase text-[10px]">
+                    <tr className="border-b border-neutral-200 dark:border-neutral-800 text-neutral-400 uppercase text-[10px]">
                       <th className="pb-2 font-semibold">Cookie Identifier</th>
                       <th className="pb-2 font-semibold">Purpose & Function</th>
                       <th className="pb-2 font-semibold text-right">Retention Period</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-neutral-100 text-neutral-700">
+                  <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800 text-neutral-700 dark:text-neutral-300">
                     {cat.examples.map((item) => (
                       <tr key={item.name}>
-                        <td className="py-2.5 font-bold text-neutral-900">{item.name}</td>
+                        <td className="py-2.5 font-bold text-neutral-900 dark:text-white">{item.name}</td>
                         <td className="py-2.5 font-sans pr-4">{item.purpose}</td>
                         <td className="py-2.5 text-right text-neutral-500 whitespace-nowrap">
                           {item.expiry}
@@ -153,13 +153,13 @@ export default async function CookieDeclarationPage() {
 
       {/* Managing Preferences */}
       <ScrollReveal direction="up" delay={100} intensity="subtle">
-        <section className="p-8 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-4">
-          <h3 className="text-lg font-bold text-neutral-900">How to Manage Cookie Preferences</h3>
-          <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed max-w-3xl">
+        <section className="p-8 rounded-2xl bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 space-y-4">
+          <h3 className="text-lg font-bold text-neutral-900 dark:text-white">How to Manage Cookie Preferences</h3>
+          <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-3xl">
             You can modify your browser preferences at any time to block or alert you about specific cookies. However, disabling strictly necessary cookies may impair authentication states and high-availability routing across our services.
           </p>
-          <div className="text-xs font-mono text-neutral-500 pt-2">
-            Inquiries regarding cookie governance: <a href={`mailto:${contact.securityEmail || 'security@gypsym.com'}`} className="text-blue-600 underline">{contact.securityEmail || 'security@gypsym.com'}</a>
+          <div className="text-xs font-mono text-neutral-500 dark:text-neutral-400 pt-2">
+            Inquiries regarding cookie governance: <a href={`mailto:${contact.securityEmail || 'security@gypsym.com'}`} className="text-blue-600 dark:text-blue-400 underline">{contact.securityEmail || 'security@gypsym.com'}</a>
           </div>
         </section>
       </ScrollReveal>

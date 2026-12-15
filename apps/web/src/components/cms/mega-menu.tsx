@@ -97,7 +97,7 @@ export function MegaMenu({ config, isOpen, onClose }: MegaMenuProps) {
       ref={menuRef}
       role="menu"
       aria-label={`${config.category} Mega Menu`}
-      className="absolute top-full left-0 right-0 w-full mt-3 rounded-2xl border border-neutral-200/80 bg-white text-neutral-900 shadow-[0_8px_40px_-4px_rgba(0,0,0,0.12)] z-50 overflow-hidden animate-in fade-in-0 zoom-in-[0.97] duration-150"
+      className="absolute top-full left-0 right-0 w-full mt-3 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-[0_8px_40px_-4px_rgba(0,0,0,0.12)] dark:shadow-[0_12px_40px_-4px_rgba(0,0,0,0.5)] z-50 overflow-hidden animate-in fade-in-0 zoom-in-[0.97] duration-150"
     >
       {/* Inner padding */}
       <div className="px-8 sm:px-10 pt-6 pb-5">
@@ -117,19 +117,19 @@ export function MegaMenu({ config, isOpen, onClose }: MegaMenuProps) {
                 key={idx}
                 href={item.url}
                 onClick={onClose}
-                className="group flex items-start gap-3 px-2 py-2.5 rounded-lg hover:bg-neutral-50 transition-colors cursor-pointer"
+                className="group flex items-start gap-3 px-2 py-2.5 rounded-lg hover:bg-neutral-50 dark:hover:bg-neutral-800/80 transition-colors cursor-pointer"
               >
                 {/* Square icon */}
-                <div className="h-7 w-7 rounded-md bg-neutral-100 flex items-center justify-center text-neutral-500 group-hover:bg-neutral-200 group-hover:text-neutral-800 transition-colors shrink-0 mt-0.5">
+                <div className="h-7 w-7 rounded-md bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-500 dark:text-neutral-400 group-hover:bg-neutral-200 dark:group-hover:bg-neutral-700 group-hover:text-neutral-800 dark:group-hover:text-white transition-colors shrink-0 mt-0.5">
                   <Icon className="h-[13px] w-[13px]" strokeWidth={1.8} />
                 </div>
 
                 {/* Text — allow wrap, no truncation */}
                 <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-neutral-900 leading-snug">
+                  <p className="text-[13px] font-semibold text-neutral-900 dark:text-white leading-snug">
                     {item.title}
                   </p>
-                  <p className="text-[11.5px] text-neutral-400 leading-snug mt-0.5 line-clamp-2">
+                  <p className="text-[11.5px] text-neutral-500 dark:text-neutral-400 leading-snug mt-0.5 line-clamp-2">
                     {item.description}
                   </p>
                 </div>

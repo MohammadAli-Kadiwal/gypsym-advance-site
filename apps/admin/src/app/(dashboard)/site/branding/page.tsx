@@ -50,6 +50,7 @@ export default function BrandingStudioPage() {
           setBranding((prev) => ({
             ...prev,
             companyName: res.companyName || prev.companyName,
+            defaultTheme: res.defaultTheme || res.colors?.defaultTheme || prev.defaultTheme,
             logoLightUrl: res.logoLight || prev.logoLightUrl,
             logoDarkUrl: res.logoDark || prev.logoDarkUrl,
             faviconUrl: res.favicon || prev.faviconUrl,
@@ -105,6 +106,7 @@ export default function BrandingStudioPage() {
         method: 'PUT',
         body: JSON.stringify({
           companyName: branding.companyName,
+          defaultTheme: branding.defaultTheme,
           logoLightUrl: branding.logoLightUrl,
           logoDarkUrl: branding.logoDarkUrl,
           faviconUrl: branding.faviconUrl,
@@ -116,6 +118,7 @@ export default function BrandingStudioPage() {
             darkBgColor: branding.darkBgColor,
             lightBgHsl: branding.lightBgColor,
             darkBgHsl: branding.darkBgColor,
+            defaultTheme: branding.defaultTheme || 'light',
           },
         }),
       });
@@ -206,6 +209,38 @@ export default function BrandingStudioPage() {
           </Button>
         }
       />
+
+      {/* 0. Default Color Mode (Light / Dark / System) */}
+      <Card className="p-6 rounded-2xl border-border bg-card shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+              <Sun className="h-4 w-4 text-amber-500" />
+              <span>Default Website Color Mode</span>
+            </h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Choose the initial theme for first-time visitors. Enable the header toggle in{' '}
+              <span className="font-semibold text-foreground">Site → Navigation</span> so users can switch with a bubble transition.
+            </p>
+          </div>
+          <div className="inline-flex rounded-xl border border-border bg-muted/40 p-1 gap-1 shrink-0">
+            {(['light', 'dark', 'system'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setBranding({ ...branding, defaultTheme: mode })}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${
+                  (branding.defaultTheme || 'light') === mode
+                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {mode}
+              </button>
+            ))}
+          </div>
+        </div>
+      </Card>
 
       {/* 1. Website Logo Section (Light & Dark) */}
       <Card className="p-6 rounded-2xl border-border bg-card shadow-xs space-y-6">

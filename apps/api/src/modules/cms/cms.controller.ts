@@ -353,6 +353,28 @@ export class CmsController {
     return this.cmsService.updateFloatingButtonSettings(body);
   }
 
+  @Get('settings/chatbot')
+  async getChatbotSettings() {
+    return this.cmsService.getChatbotSettings();
+  }
+
+  @Put('settings/chatbot')
+  @UseGuards(AuthGuard)
+  async updateChatbotSettings(@Body() body: any): Promise<any> {
+    return this.cmsService.updateChatbotSettings(body);
+  }
+
+  @Patch('settings/chatbot')
+  @UseGuards(AuthGuard)
+  async patchChatbotSettings(@Body() body: any): Promise<any> {
+    return this.cmsService.updateChatbotSettings(body);
+  }
+
+  @Post('chatbot/ask')
+  async askChatbot(@Body() body: { message?: string }): Promise<any> {
+    return this.cmsService.askChatbot(body?.message || '');
+  }
+
   @Get('settings/seo')
   async getSeoSettings() {
     return this.cmsService.getSeoSettings();

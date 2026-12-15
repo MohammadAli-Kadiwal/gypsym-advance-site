@@ -123,4 +123,13 @@ export const settingsService = {
   async updateFloatingButton(data: any): Promise<any> {
     return api.put<any>('/settings/floating-button', data);
   },
+
+  // 13. Site-Info Chatbot (Zero-AI)
+  async getChatbot(): Promise<any> {
+    return api.get<any>('/settings/chatbot');
+  },
+
+  async updateChatbot(data: any): Promise<any> {
+    return api.put<any>('/settings/chatbot', data);
+  },
 };

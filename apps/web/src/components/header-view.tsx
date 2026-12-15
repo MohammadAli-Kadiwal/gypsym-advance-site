@@ -18,6 +18,7 @@ import {
 } from '@/lib/cms-types';
 import { ServiceItemDto, CmsPageSummary } from '@/lib/api';
 import { ThemeToggle } from './theme-toggle';
+import { useTheme } from './theme-provider';
 import { MegaMenu } from './cms/mega-menu';
 
 interface HeaderViewProps {
@@ -228,16 +229,29 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
     );
   };
 
-  const getResolvedLogo = (light?: string | null, dark?: string | null, favicon?: string | null): string | null => {
-    if (isValidLogoUrl(light)) return light!;
-    if (isValidLogoUrl(dark)) return dark!;
+  const getResolvedLogo = (
+    light?: string | null,
+    dark?: string | null,
+    favicon?: string | null,
+    preferDark = false
+  ): string | null => {
+    if (preferDark) {
+      if (isValidLogoUrl(dark)) return dark!;
+      if (isValidLogoUrl(light)) return light!;
+    } else {
+      if (isValidLogoUrl(light)) return light!;
+      if (isValidLogoUrl(dark)) return dark!;
+    }
     if (isValidLogoUrl(favicon)) return favicon!;
     return null;
   };
 
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
+
   // Dynamic live branding with backend + local storage synchronization
   const [liveLogo, setLiveLogo] = React.useState<string | null>(() => {
-    return getResolvedLogo(brand?.logoLight, brand?.logoDark, brand?.favicon);
+    return getResolvedLogo(brand?.logoLight, brand?.logoDark, brand?.favicon, isDark);
   });
   const [liveBrandName, setLiveBrandName] = React.useState<string>(() => {
     return brand?.companyName || '';
@@ -245,11 +259,11 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
   const [imgError, setImgError] = React.useState(false);
 
   React.useEffect(() => {
-    const valid = getResolvedLogo(brand?.logoLight, brand?.logoDark, brand?.favicon);
+    const valid = getResolvedLogo(brand?.logoLight, brand?.logoDark, brand?.favicon, isDark);
     setLiveLogo(valid);
     setImgError(false);
     if (brand?.companyName) setLiveBrandName(brand.companyName);
-  }, [brand]);
+  }, [brand, isDark]);
 
   React.useEffect(() => {
     const updateFromStorage = () => {
@@ -257,7 +271,7 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
         const stored = localStorage.getItem('gypsym_branding_settings');
         if (stored) {
           const parsed = JSON.parse(stored);
-          const valid = getResolvedLogo(parsed.logoLightUrl, parsed.logoDarkUrl, parsed.faviconUrl);
+          const valid = getResolvedLogo(parsed.logoLightUrl, parsed.logoDarkUrl, parsed.faviconUrl, isDark);
           if (valid !== null) {
             setLiveLogo(valid);
             setImgError(false);
@@ -271,7 +285,7 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
     updateFromStorage();
     window.addEventListener('storage', updateFromStorage);
     return () => window.removeEventListener('storage', updateFromStorage);
-  }, []);
+  }, [isDark]);
 
   const handleMouseEnter = (itemId: string, hasMegaMenu: boolean) => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -296,7 +310,12 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
   const activeColor = config?.activeLinkColor || '#09090b';
   const activeBg = config?.activeLinkBgColor || '#f4f4f5';
   const activeStyle = config?.activeLinkStyle || 'pill';
-  const headerBg = config?.headerBgColor || '#ffffff';
+  const customHeaderBg =
+    config?.headerBgColor &&
+    config.headerBgColor.toLowerCase() !== '#ffffff' &&
+    config.headerBgColor.toLowerCase() !== '#fff'
+      ? config.headerBgColor
+      : undefined;
 
   const isItemActive = React.useCallback(
     (itemUrl: string) => {
@@ -333,15 +352,17 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
         }}
       >
         <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-5 md:px-6">
-          {/* Floating Header Shell — Pure White Background */}
+          {/* Floating Header Shell — Light & Dark Mode Adaptive */}
           <header
             onMouseLeave={handleMouseLeave}
-            className={`pointer-events-auto relative w-full rounded-[16px] sm:rounded-[18px] bg-white text-neutral-900 border border-neutral-200 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.06)] transition-all duration-300 flex flex-col ${
-              mobileMenuOpen ? 'h-auto pb-4 overflow-hidden shadow-2xl ring-1 ring-black/5' : 'h-[56px] sm:h-[62px] lg:h-[70px]'
+            className={`pointer-events-auto relative w-full rounded-[16px] sm:rounded-[18px] bg-white/95 dark:bg-neutral-900/95 backdrop-blur-md text-neutral-900 dark:text-neutral-100 border border-neutral-200 dark:border-neutral-800 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_30px_-4px_rgba(0,0,0,0.45)] transition-all duration-300 flex flex-col ${
+              mobileMenuOpen ? 'h-auto pb-4 overflow-hidden shadow-2xl ring-1 ring-black/5 dark:ring-white/10' : 'h-[56px] sm:h-[62px] lg:h-[70px]'
             }`}
-            style={{
-              backgroundColor: headerBg,
-            }}
+            style={
+              !isDark && customHeaderBg
+                ? { backgroundColor: customHeaderBg }
+                : undefined
+            }
           >
             {/* Top Bar Row */}
             <div className="w-full h-[56px] sm:h-[62px] lg:h-[70px] pl-4 sm:pl-5 lg:pl-6 pr-2 sm:pr-3 flex items-center justify-between shrink-0">
@@ -429,8 +450,8 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
                           isActive
                             ? 'font-semibold shadow-xs'
                             : isMenuOpen
-                            ? 'text-neutral-950 font-medium bg-black/[0.04]'
-                            : 'text-neutral-600 hover:text-neutral-950 hover:bg-black/[0.04] font-normal'
+                            ? 'text-neutral-950 dark:text-white font-medium bg-black/[0.04] dark:bg-white/[0.08]'
+                            : 'text-neutral-600 dark:text-neutral-300 hover:text-neutral-950 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.08] font-normal'
                         }`}
                         style={{
                           backgroundColor: linkBg,
@@ -506,7 +527,7 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
                 {/* Mobile Hamburger Toggle */}
                 <button
                   onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                  className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-xl border border-neutral-200/90 bg-[#f4f3ef] text-neutral-800 hover:bg-[#eae8e3] transition-colors active:scale-95"
+                  className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-xl border border-neutral-200/90 dark:border-neutral-700/80 bg-[#f4f3ef] dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100 hover:bg-[#eae8e3] dark:hover:bg-neutral-700 transition-colors active:scale-95"
                   aria-label="Toggle Mobile Menu"
                   aria-expanded={mobileMenuOpen}
                 >
@@ -534,7 +555,7 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
 
             {/* Mobile Drawer Navigation Panel */}
             {mobileMenuOpen && (
-              <div className="lg:hidden w-full px-4 pt-3 pb-2 border-t border-neutral-200/80 bg-white rounded-b-[18px] animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="lg:hidden w-full px-4 pt-3 pb-2 border-t border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 rounded-b-[18px] animate-in fade-in slide-in-from-top-2 duration-200">
                 <nav className="flex flex-col space-y-2 max-h-[72vh] overflow-y-auto pr-1">
                   {navItems.map((item) => {
                     const hasMega = Boolean(item.megaMenuConfig?.enabled);

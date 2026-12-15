@@ -56,16 +56,16 @@ export function ServicePricingSection({ pricing, serviceTitle }: ServicePricingP
               <span className="inline-block w-2 h-2 rounded-full bg-[#d9287c]" />
               <span>TRANSPARENT PRICING</span>
             </div>
-            <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 leading-[1.15] sm:leading-[1.12] whitespace-pre-line">
+            <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 dark:text-white leading-[1.15] sm:leading-[1.12] whitespace-pre-line">
               Investment Tiers for{' '}
-              <span className="font-serif italic font-normal text-neutral-900">{serviceTitle}</span>
+              <span className="font-serif italic font-normal text-neutral-900 dark:text-white">{serviceTitle}</span>
             </h2>
-            <p className="text-base sm:text-lg text-neutral-700 leading-relaxed max-w-2xl mx-auto pt-1">
+            <p className="text-base sm:text-lg text-neutral-700 dark:text-neutral-300 leading-relaxed max-w-2xl mx-auto pt-1">
               No surprise invoices. Choose a fixed-scope milestone or scalable engineering tier.
             </p>
 
             {/* Currency Toggle Switcher */}
-            <div className="mt-6 inline-flex items-center p-1 rounded-xl bg-neutral-100 border border-neutral-200/80 flex-wrap justify-center gap-1">
+            <div className="mt-6 inline-flex items-center p-1 rounded-xl bg-neutral-100 dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700 flex-wrap justify-center gap-1">
               {(['USD', 'GBP', 'AED', 'INR'] as const).map((curr) => {
                 const isActive = selectedCurrency === curr;
                 return (
@@ -75,8 +75,8 @@ export function ServicePricingSection({ pricing, serviceTitle }: ServicePricingP
                     onClick={() => setSelectedCurrency(curr)}
                     className={`px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 cursor-pointer ${
                       isActive
-                        ? 'bg-white text-neutral-900 shadow-sm'
-                        : 'text-neutral-500 hover:text-neutral-900'
+                        ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-sm'
+                        : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
                     }`}
                   >
                     {curr === 'USD' ? 'USD ($)' : curr === 'GBP' ? 'GBP (£)' : curr === 'AED' ? 'AED (د.إ)' : 'INR (₹)'}
@@ -98,8 +98,8 @@ export function ServicePricingSection({ pricing, serviceTitle }: ServicePricingP
                 <div
                   className={`h-full relative flex flex-col justify-between rounded-2xl p-6 sm:p-8 transition-all duration-300 ${
                     isPopular
-                      ? 'bg-neutral-950 text-white shadow-xl shadow-neutral-950/15 border-2 border-neutral-900 md:-translate-y-2'
-                      : 'bg-white text-neutral-900 border border-neutral-200/90 shadow-sm hover:border-neutral-300'
+                      ? 'bg-neutral-950 dark:bg-neutral-900 text-white shadow-xl shadow-neutral-950/15 border-2 border-neutral-900 dark:border-emerald-500/40 md:-translate-y-2'
+                      : 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white border border-neutral-200/90 dark:border-neutral-800 shadow-sm hover:border-neutral-300 dark:hover:border-neutral-700'
                   }`}
                 >
                 {/* Popular Pill */}
@@ -112,12 +112,12 @@ export function ServicePricingSection({ pricing, serviceTitle }: ServicePricingP
 
                 <div>
                   {/* Tier Title & Description */}
-                  <h3 className={`text-xl font-bold ${isPopular ? 'text-white' : 'text-neutral-900'}`}>
+                  <h3 className={`text-xl font-bold ${isPopular ? 'text-white' : 'text-neutral-900 dark:text-white'}`}>
                     {tier.name}
                   </h3>
                   <p
                     className={`mt-2 text-xs sm:text-sm leading-relaxed min-h-[40px] ${
-                      isPopular ? 'text-neutral-300' : 'text-neutral-600'
+                      isPopular ? 'text-neutral-300' : 'text-neutral-600 dark:text-neutral-400'
                     }`}
                   >
                     {tier.description}

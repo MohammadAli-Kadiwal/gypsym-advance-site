@@ -182,7 +182,7 @@ export default async function ServicesPage() {
   };
 
   return (
-    <div className="w-full bg-[#f4f3ef] min-h-screen">
+    <div className="w-full bg-[#f4f3ef] dark:bg-[#09090b] min-h-screen">
       <JsonLd data={breadcrumbSchema} />
       <JsonLd data={serviceCatalogSchema} />
       {/* ── 1. Unified Subpage Hero Component ── */}

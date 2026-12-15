@@ -2488,6 +2488,7 @@ export class CmsService implements OnModuleInit {
         const result = {
           id: brand.id,
           companyName: brand.companyName,
+          defaultTheme: (brand.colors as any)?.defaultTheme || 'light',
           colors: brand.colors,
           typography: brand.typography,
           socialLinks: brand.socialLinks,
@@ -2505,6 +2506,7 @@ export class CmsService implements OnModuleInit {
     return {
       id: 'default',
       companyName: 'Gypsym Technology',
+      defaultTheme: 'light',
       colors: {
         primary: '217 91% 60%',
         secondary: '217.2 32.6% 14%',
@@ -2528,6 +2530,7 @@ export class CmsService implements OnModuleInit {
 
   async updateBrandSettings(body: {
     companyName?: string;
+    defaultTheme?: string;
     logoLightUrl?: string;
     logoDarkUrl?: string;
     faviconUrl?: string;
@@ -2558,6 +2561,15 @@ export class CmsService implements OnModuleInit {
     const logoDarkId = body.logoDarkUrl !== undefined ? await getMediaId(body.logoDarkUrl, 'logo-dark') : undefined;
     const faviconId = body.faviconUrl !== undefined ? await getMediaId(body.faviconUrl, 'favicon') : undefined;
 
+    const existingColors = (active?.colors && typeof active.colors === 'object' ? active.colors : {}) as Record<string, any>;
+    const mergedColors = body.colors || body.defaultTheme
+      ? {
+          ...existingColors,
+          ...(body.colors && typeof body.colors === 'object' ? body.colors : {}),
+          ...(body.defaultTheme ? { defaultTheme: body.defaultTheme } : {}),
+        }
+      : undefined;
+
     if (active) {
       await this.prisma.brandSetting.update({
         where: { id: active.id },
@@ -2566,7 +2578,7 @@ export class CmsService implements OnModuleInit {
           ...(logoLightId !== undefined ? { logoLightId } : {}),
           ...(logoDarkId !== undefined ? { logoDarkId } : {}),
           ...(faviconId !== undefined ? { faviconId } : {}),
-          ...(body.colors ? { colors: body.colors } : {}),
+          ...(mergedColors ? { colors: mergedColors } : {}),
           ...(body.typography ? { typography: body.typography } : {}),
           ...(body.socialLinks !== undefined ? { socialLinks: body.socialLinks } : {}),
         },
@@ -2578,13 +2590,17 @@ export class CmsService implements OnModuleInit {
           logoLightId: logoLightId || null,
           logoDarkId: logoDarkId || null,
           faviconId: faviconId || null,
-          colors: body.colors || {},
+          colors: mergedColors || {},
           typography: body.typography || {},
           socialLinks: body.socialLinks || [],
           isActive: true,
         },
       });
     }
+
+    this.cache.delete('cms:brand_settings');
+    this.cache.delete('cms:header_data');
+    this.cache.delete('cms:footer_data');
 
     if (body.faviconUrl) {
       try {
@@ -3113,6 +3129,7 @@ export class CmsService implements OnModuleInit {
       label: 'Chat on WhatsApp',
       url: 'https://wa.me/919876543210',
       openInNewTab: true,
+      position: 'right' as 'left' | 'right',
     };
 
     const merged = !setting || typeof setting.value !== 'object' || setting.value === null
@@ -3160,11 +3177,451 @@ export class CmsService implements OnModuleInit {
       label: typeof data?.label === 'string' && data.label.trim() ? data.label.trim() : 'Chat on WhatsApp',
       url: typeof data?.url === 'string' && data.url.trim() ? data.url.trim() : 'https://wa.me/919876543210',
       openInNewTab: data?.openInNewTab !== false,
+      position: data?.position === 'left' ? 'left' : 'right',
     };
 
     await this.updateSiteSetting('site:floating_button', sanitized, 'appearance', true);
     this.invalidateCmsCache();
     return sanitized;
+  }
+
+  // 8.06 Global Site-Info Chatbot (Zero-AI, Deterministic Knowledge Matcher)
+  async getChatbotSettings(): Promise<any> {
+    const cacheKey = 'cms:chatbot_settings';
+    const cached = this.cache.get(cacheKey);
+    if (cached) return cached;
+
+    const setting = await this.prisma.siteSetting.findUnique({
+      where: { key: 'site:chatbot' },
+    });
+
+    const defaults = {
+      enabled: true,
+      position: 'right' as 'left' | 'right',
+      botName: 'Gypsym Assistant',
+      botSubtitle: 'Site Info & Quick Answers',
+      welcomeMessage:
+        'Hi! Ask me anything about our services, pricing, portfolio, or how to book a call.',
+      placeholder: 'Ask about services, pricing, portfolio...',
+      fallbackMessage:
+        "I couldn't find an exact match in our site info. You can explore our services or speak directly with our engineers.",
+      primaryColor: '#18181b',
+      launcherIcon: 'chat' as 'chat' | 'bot' | 'sparkles' | 'help',
+      showPulse: true,
+      includeServices: true,
+      includePortfolio: true,
+      includeFaqs: true,
+      includeContact: true,
+      quickReplies: [
+        'What services do you offer?',
+        'How much do projects cost?',
+        'Show recent portfolio work',
+        'How can I contact or book a call?',
+      ],
+      customQas: [] as Array<{
+        id: string;
+        question: string;
+        keywords: string[];
+        answer: string;
+        linkLabel?: string;
+        linkUrl?: string;
+      }>,
+    };
+
+    const merged =
+      !setting || typeof setting.value !== 'object' || setting.value === null
+        ? defaults
+        : {
+            ...defaults,
+            ...(setting.value as Record<string, any>),
+          };
+
+    this.cache.set(cacheKey, merged, 300);
+    return merged;
+  }
+
+  async updateChatbotSettings(data: any): Promise<any> {
+    const allowedIcons = ['chat', 'bot', 'sparkles', 'help'];
+    const launcherIcon = allowedIcons.includes(data?.launcherIcon) ? data.launcherIcon : 'chat';
+    const safeHex = (val: unknown, fallback: string) =>
+      typeof val === 'string' && /^#[0-9a-fA-F]{6}$/.test(val.trim()) ? val.trim() : fallback;
+    const safeText = (val: unknown, fallback: string, maxLen = 500) =>
+      typeof val === 'string' && val.trim() ? val.trim().slice(0, maxLen) : fallback;
+
+    const quickReplies = Array.isArray(data?.quickReplies)
+      ? data.quickReplies
+          .map((q: unknown) => (typeof q === 'string' ? q.trim() : ''))
+          .filter(Boolean)
+          .slice(0, 8)
+      : [
+          'What services do you offer?',
+          'How much do projects cost?',
+          'Show recent portfolio work',
+          'How can I contact or book a call?',
+        ];
+
+    const customQas = Array.isArray(data?.customQas)
+      ? data.customQas
+          .filter((item: any) => item && typeof item.question === 'string' && typeof item.answer === 'string')
+          .map((item: any, idx: number) => ({
+            id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `qa-${idx + 1}`,
+            question: item.question.trim().slice(0, 300),
+            keywords: Array.isArray(item.keywords)
+              ? item.keywords.map((k: unknown) => String(k).trim()).filter(Boolean)
+              : typeof item.keywords === 'string'
+              ? item.keywords
+                  .split(',')
+                  .map((k: string) => k.trim())
+                  .filter(Boolean)
+              : [],
+            answer: item.answer.trim().slice(0, 2000),
+            linkLabel: typeof item.linkLabel === 'string' ? item.linkLabel.trim().slice(0, 60) : '',
+            linkUrl: typeof item.linkUrl === 'string' ? item.linkUrl.trim().slice(0, 200) : '',
+          }))
+          .slice(0, 100)
+      : [];
+
+    const sanitized = {
+      enabled: data?.enabled !== false,
+      position: data?.position === 'left' ? 'left' : 'right',
+      botName: safeText(data?.botName, 'Gypsym Assistant', 60),
+      botSubtitle: safeText(data?.botSubtitle, 'Site Info & Quick Answers', 80),
+      welcomeMessage: safeText(
+        data?.welcomeMessage,
+        'Hi! Ask me anything about our services, pricing, portfolio, or how to book a call.',
+        500
+      ),
+      placeholder: safeText(data?.placeholder, 'Ask about services, pricing, portfolio...', 100),
+      fallbackMessage: safeText(
+        data?.fallbackMessage,
+        "I couldn't find an exact match in our site info. You can explore our services or speak directly with our engineers.",
+        500
+      ),
+      primaryColor: safeHex(data?.primaryColor, '#18181b'),
+      launcherIcon,
+      showPulse: data?.showPulse !== false,
+      includeServices: data?.includeServices !== false,
+      includePortfolio: data?.includePortfolio !== false,
+      includeFaqs: data?.includeFaqs !== false,
+      includeContact: data?.includeContact !== false,
+      quickReplies,
+      customQas,
+    };
+
+    await this.updateSiteSetting('site:chatbot', sanitized, 'appearance', true);
+    this.cache.delete('cms:chatbot_settings');
+    this.invalidateCmsCache();
+    return sanitized;
+  }
+
+  async askChatbot(rawMessage: string): Promise<{
+    answer: string;
+    links: Array<{ label: string; url: string }>;
+    matchedSource: string;
+  }> {
+    const config = await this.getChatbotSettings();
+    const query = (rawMessage || '').trim();
+    if (!query) {
+      return {
+        answer: config.welcomeMessage,
+        links: [
+          { label: 'Explore Services', url: '/services' },
+          { label: 'Book a Call', url: '/book' },
+        ],
+        matchedSource: 'welcome',
+      };
+    }
+
+    const qLower = query.toLowerCase();
+    const stopWords = new Set([
+      'the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
+      'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could',
+      'should', 'can', 'may', 'might', 'i', 'you', 'we', 'they', 'it', 'this',
+      'that', 'these', 'those', 'of', 'in', 'to', 'for', 'with', 'on', 'at',
+      'from', 'by', 'about', 'as', 'into', 'what', 'which', 'who', 'how',
+      'when', 'where', 'why', 'me', 'my', 'your', 'our', 'tell', 'show', 'give',
+    ]);
+    const tokenize = (text: string) =>
+      text
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((t) => t.length > 1 && !stopWords.has(t));
+
+    const queryTokens = tokenize(query);
+
+    // 1. Greeting check
+    if (/^(hi|hello|hey|good morning|good afternoon|good evening|hii+|namaste)\b/i.test(qLower) && queryTokens.length <= 2) {
+      return {
+        answer: config.welcomeMessage,
+        links: [
+          { label: 'View Services', url: '/services' },
+          { label: 'Book a Call', url: '/book' },
+        ],
+        matchedSource: 'greeting',
+      };
+    }
+
+    interface Candidate {
+      score: number;
+      answer: string;
+      links: Array<{ label: string; url: string }>;
+      source: string;
+    }
+
+    const candidates: Candidate[] = [];
+
+    const scoreText = (text: string, keywords: string[] = [], boost = 1): number => {
+      const hay = text.toLowerCase();
+      let score = 0;
+      if (hay.includes(qLower) && qLower.length >= 4) {
+        score += 12;
+      }
+      for (const tok of queryTokens) {
+        if (hay.includes(tok)) {
+          score += 3;
+        }
+      }
+      for (const kw of keywords) {
+        const k = kw.toLowerCase();
+        if (k && qLower.includes(k)) {
+          score += 6;
+        }
+      }
+      return score * boost;
+    };
+
+    // 2. Custom Admin Q&As (highest priority)
+    if (Array.isArray(config.customQas)) {
+      for (const qa of config.customQas) {
+        const s = scoreText(`${qa.question} ${qa.answer}`, qa.keywords || [], 1.5);
+        if (s >= 4) {
+          const links: Array<{ label: string; url: string }> = [];
+          if (qa.linkUrl) {
+            links.push({ label: qa.linkLabel || 'Learn More', url: qa.linkUrl });
+          }
+          candidates.push({
+            score: s,
+            answer: qa.answer,
+            links,
+            source: 'custom-qa',
+          });
+        }
+      }
+    }
+
+    // 3. Services & Pricing
+    if (config.includeServices) {
+      const services = await this.getServices('PUBLISHED').catch(() => []);
+
+      const isBroadServiceQuery = /\b(service|services|offer|offering|provide|do you do|capabilities)\b/i.test(qLower) && queryTokens.length <= 4;
+      const isPricingQuery = /\b(price|pricing|cost|costs|much|rate|rates|budget|fee|fees|package|packages|plan|plans)\b/i.test(qLower);
+
+      if (isBroadServiceQuery && services.length > 0) {
+        const list = services
+          .slice(0, 6)
+          .map((s: any) => `• ${s.title}${s.tagline ? ` — ${s.tagline}` : ''}`)
+          .join('\n');
+        candidates.push({
+          score: 18,
+          answer: `We offer the following core services:\n${list}`,
+          links: [
+            { label: 'Explore All Services', url: '/services' },
+            { label: 'Book a Call', url: '/book' },
+          ],
+          source: 'services-list',
+        });
+      }
+
+      for (const svc of services as any[]) {
+        const pricingArr = Array.isArray(svc.pricing) ? svc.pricing : [];
+        const baseScore = scoreText(
+          `${svc.title} ${svc.tagline || ''} ${svc.shortDescription || ''} ${svc.category || ''}`,
+          [svc.title, svc.category || ''],
+          1.2
+        );
+
+        if (baseScore >= 4) {
+          let answer = `${svc.title}: ${svc.shortDescription || svc.tagline || ''}`;
+          if (isPricingQuery && pricingArr.length > 0) {
+            const tierSummary = pricingArr
+              .slice(0, 3)
+              .map((t: any) => {
+                const usd = Array.isArray(t.prices) ? t.prices.find((p: any) => p.currency === 'USD') || t.prices[0] : null;
+                return usd ? `${t.name} (${usd.symbol || '$'}${usd.amount}${usd.period ? ` ${usd.period}` : ''})` : t.name;
+              })
+              .join(', ');
+            answer += `\n\nPricing tiers: ${tierSummary}.`;
+          }
+          candidates.push({
+            score: baseScore + (isPricingQuery ? 4 : 0),
+            answer,
+            links: [
+              { label: `View ${svc.title}`, url: `/services/${svc.slug}` },
+              { label: 'Schedule Call', url: '/book' },
+            ],
+            source: `service:${svc.slug}`,
+          });
+        }
+
+        if (config.includeFaqs && Array.isArray(svc.faqs)) {
+          for (const faq of svc.faqs) {
+            if (!faq?.question || !faq?.answer) continue;
+            const fScore = scoreText(`${faq.question} ${faq.answer}`, [], 1.15);
+            if (fScore >= 5) {
+              candidates.push({
+                score: fScore,
+                answer: faq.answer,
+                links: [{ label: `About ${svc.title}`, url: `/services/${svc.slug}` }],
+                source: `service-faq:${svc.slug}`,
+              });
+            }
+          }
+        }
+      }
+
+      if (isPricingQuery && services.length > 0) {
+        const pricedServices = (services as any[])
+          .filter((s) => Array.isArray(s.pricing) && s.pricing.length > 0)
+          .slice(0, 4)
+          .map((s) => {
+            const firstTier = s.pricing[0];
+            const usd = Array.isArray(firstTier?.prices)
+              ? firstTier.prices.find((p: any) => p.currency === 'USD') || firstTier.prices[0]
+              : null;
+            return usd ? `• ${s.title}: starting at ${usd.symbol || '$'}${usd.amount}` : `• ${s.title}`;
+          });
+        if (pricedServices.length > 0) {
+          candidates.push({
+            score: 12,
+            answer: `Here is an overview of our service starting investments:\n${pricedServices.join('\n')}`,
+            links: [
+              { label: 'View Services & Pricing', url: '/services' },
+              { label: 'ROI Calculator', url: '/roi-calculator' },
+            ],
+            source: 'services-pricing',
+          });
+        }
+      }
+    }
+
+    // 4. Portfolio & Case Studies
+    if (config.includePortfolio) {
+      const projects = await this.prisma.project
+        .findMany({
+          where: { status: 'PUBLISHED' },
+          orderBy: { createdAt: 'desc' },
+          take: 20,
+          select: {
+            slug: true,
+            title: true,
+            description: true,
+          },
+        })
+        .catch(() => []);
+
+      const isPortfolioQuery = /\b(portfolio|work|projects|project|case study|case studies|clients|stores|built)\b/i.test(qLower);
+      if (isPortfolioQuery && projects.length > 0) {
+        const list = projects
+          .slice(0, 5)
+          .map((p) => `• ${p.title}`)
+          .join('\n');
+        candidates.push({
+          score: 15,
+          answer: `Here are some of our recent production case studies:\n${list}`,
+          links: [
+            { label: 'Explore Portfolio', url: '/portfolio' },
+            { label: 'Book a Call', url: '/book' },
+          ],
+          source: 'portfolio-list',
+        });
+      }
+
+      for (const proj of projects) {
+        const s = scoreText(
+          `${proj.title} ${proj.description || ''}`,
+          [proj.title],
+          1.2
+        );
+        if (s >= 5) {
+          candidates.push({
+            score: s,
+            answer: `${proj.title}: ${proj.description || ''}`,
+            links: [{ label: 'View Case Study', url: `/portfolio/${proj.slug}` }],
+            source: `portfolio:${proj.slug}`,
+          });
+        }
+      }
+    }
+
+    // 5. Contact & Booking
+    if (config.includeContact) {
+      const isContactQuery = /\b(contact|email|phone|call|book|meeting|schedule|reach|talk|office|address|whatsapp)\b/i.test(qLower);
+      if (isContactQuery) {
+        const contact = await this.getContactSettings().catch(() => null);
+        const parts = [
+          contact?.primaryEmail ? `Email: ${contact.primaryEmail}` : null,
+          contact?.primaryPhone ? `Phone: ${contact.primaryPhone}` : null,
+          contact?.headquartersAddress ? `Office: ${contact.headquartersAddress}` : null,
+        ].filter(Boolean);
+        candidates.push({
+          score: 14,
+          answer:
+            parts.length > 0
+              ? `You can reach our team directly or schedule an architecture call:\n${parts.join('\n')}`
+              : 'You can reach our engineering team via our contact page or book a strategy call directly.',
+          links: [
+            { label: 'Book a Call', url: '/book' },
+            { label: 'Contact Us', url: '/contact' },
+          ],
+          source: 'contact',
+        });
+      }
+    }
+
+    // 6. ROI Calculator / About
+    if (/\b(roi|calculator|calculate|revenue|uplift|speed|latency|ttfb)\b/i.test(qLower)) {
+      candidates.push({
+        score: 11,
+        answer:
+          'You can simulate your store’s conversion rate and annual revenue uplift from faster page speeds using our interactive ROI Calculator.',
+        links: [{ label: 'Open ROI Calculator', url: '/roi-calculator' }],
+        source: 'roi-calculator',
+      });
+    }
+
+    if (/\b(about|company|who are you|team|founder|agency|studio)\b/i.test(qLower)) {
+      candidates.push({
+        score: 10,
+        answer:
+          'Gypsym Technology is a senior-led Shopify Plus & headless commerce engineering studio focused on high-converting storefronts, custom Liquid/Hydrogen builds, and sub-second performance.',
+        links: [
+          { label: 'About Us', url: '/about' },
+          { label: 'Explore Services', url: '/services' },
+        ],
+        source: 'about',
+      });
+    }
+
+    candidates.sort((a, b) => b.score - a.score);
+    const best = candidates[0];
+    if (best && best.score >= 4) {
+      return {
+        answer: best.answer,
+        links: best.links,
+        matchedSource: best.source,
+      };
+    }
+
+    return {
+      answer: config.fallbackMessage,
+      links: [
+        { label: 'Explore Services', url: '/services' },
+        { label: 'Book a Call', url: '/book' },
+        { label: 'Contact Us', url: '/contact' },
+      ],
+      matchedSource: 'fallback',
+    };
   }
 
   // 8.1 Custom Scripts & Analytics (Google Analytics, GTM, Meta Pixel, Custom Head/Body Code)

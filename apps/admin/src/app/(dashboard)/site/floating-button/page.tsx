@@ -42,6 +42,7 @@ interface FloatingButtonConfig {
   label: string;
   url: string;
   openInNewTab: boolean;
+  position: 'left' | 'right';
 }
 
 const DEFAULT_CONFIG: FloatingButtonConfig = {
@@ -56,6 +57,7 @@ const DEFAULT_CONFIG: FloatingButtonConfig = {
   label: 'Chat on WhatsApp',
   url: 'https://wa.me/919876543210',
   openInNewTab: true,
+  position: 'right',
 };
 
 const ICON_OPTIONS: Array<{
@@ -473,6 +475,31 @@ export default function FloatingButtonPage() {
               </div>
             </div>
 
+            <div className="flex items-center justify-between rounded-xl border border-border p-3.5">
+              <div>
+                <div className="text-xs font-semibold">Screen Position</div>
+                <div className="text-[11px] text-muted-foreground">
+                  Choose whether the sticky button sits at the bottom-left or bottom-right
+                </div>
+              </div>
+              <div className="inline-flex rounded-xl border border-border bg-muted/40 p-1 gap-1 shrink-0">
+                {(['left', 'right'] as const).map((pos) => (
+                  <button
+                    key={pos}
+                    type="button"
+                    onClick={() => setConfig((prev) => ({ ...prev, position: pos }))}
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold capitalize transition-all cursor-pointer ${
+                      (config.position || 'right') === pos
+                        ? 'bg-primary text-primary-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {pos}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <label className="flex items-center justify-between rounded-xl border border-border p-3.5 cursor-pointer">
               <div>
                 <div className="text-xs font-semibold">Open Link in New Tab</div>
@@ -524,12 +551,16 @@ export default function FloatingButtonPage() {
                 </p>
               </div>
 
-              <div className="flex justify-end items-end">
+              <div className={`flex items-end ${config.position === 'left' ? 'justify-start' : 'justify-end'}`}>
                 {config.enabled ? (
-                  <div className="relative flex items-center">
+                  <div className={`relative flex items-center ${config.position === 'left' ? 'flex-row-reverse' : ''}`}>
                     <span
-                      className={`mr-3 whitespace-nowrap rounded-lg bg-neutral-900/90 px-3 py-1.5 text-xs font-medium text-white shadow-lg transition-all duration-200 ${
-                        previewHovered ? 'opacity-100 translate-x-0' : 'opacity-70 translate-x-1'
+                      className={`${config.position === 'left' ? 'ml-3' : 'mr-3'} whitespace-nowrap rounded-lg bg-neutral-900/90 px-3 py-1.5 text-xs font-medium text-white shadow-lg transition-all duration-200 ${
+                        previewHovered
+                          ? 'opacity-100 translate-x-0'
+                          : config.position === 'left'
+                          ? 'opacity-70 -translate-x-1'
+                          : 'opacity-70 translate-x-1'
                       }`}
                     >
                       {config.label || 'Chat on WhatsApp'}

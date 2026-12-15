@@ -69,9 +69,9 @@ export function HeroSection({ section }: HeroSectionProps) {
   const clientStrip = payload.clientStrip;
 
   return (
-    <div className="w-full bg-[#f4f3ef] px-1.5 sm:px-2 md:px-3 pt-[clamp(6px,1vw,10px)]">
+    <div className="w-full bg-[#f4f3ef] dark:bg-[#09090b] px-1.5 sm:px-2 md:px-3 pt-[clamp(6px,1vw,10px)]">
       <div
-        className="relative isolate w-full rounded-[18px] sm:rounded-[22px] md:rounded-[28px] overflow-hidden flex flex-col shadow-sm border border-neutral-200/50"
+        className="relative isolate w-full rounded-[18px] sm:rounded-[22px] md:rounded-[28px] overflow-hidden flex flex-col shadow-sm border border-neutral-200/50 dark:border-neutral-800/80"
         style={{ minHeight: 'calc(100dvh - clamp(10px, 2vw, 16px) - 16px)', height: 'calc(100dvh - clamp(10px, 2vw, 16px) - 16px)' }}
       >
         {/* 1. Daylight Background Image (Immediate LCP) + Optional Video Layer */}
@@ -204,10 +204,10 @@ export function HeroSection({ section }: HeroSectionProps) {
           )}
         </div>
 
-        {/* 3. Client Marquee Strip — white background */}
+        {/* 3. Client Marquee Strip — always white background so client logos stay crisp in light & dark mode */}
         {clientStrip?.enabled && clientStrip.clients && (
           <div className="w-full relative z-10" style={{ marginTop: 'auto' }}>
-            <div className="w-full h-[80px] sm:h-[90px] lg:h-[100px] flex items-center overflow-hidden bg-white">
+            <div className="w-full h-[80px] sm:h-[90px] lg:h-[100px] flex items-center overflow-hidden bg-white border-t border-neutral-100">
               {/* Label — no separator, same style as gypsym */}
               {clientStrip.title && (
                 <div

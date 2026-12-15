@@ -34,6 +34,7 @@ import {
   Activity,
   Sparkles,
   MessageCircle,
+  Bot,
 } from 'lucide-react';
 import { useAuth, RoleType } from '@/lib/auth-context';
 import { useSidebar } from '@/lib/sidebar-context';
@@ -166,6 +167,11 @@ export function Sidebar() {
           label: 'Floating Button',
           href: '/site/floating-button',
           icon: MessageCircle,
+        },
+        {
+          label: 'Site Chatbot',
+          href: '/site/chatbot',
+          icon: Bot,
         },
         {
           label: 'Navigation',

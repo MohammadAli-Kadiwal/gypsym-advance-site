@@ -34,7 +34,8 @@ const jetbrainsMono = localFont({
 });
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
-import { ThemeProvider, themeInitScript } from '@/components/theme-provider';
+import { ThemeProvider } from '@/components/theme-provider';
+import { getThemeInitScript } from '@/lib/theme-script';
 
 const SearchModal = dynamic(
   () => import('@/components/search-modal').then((mod) => mod.SearchModal),
@@ -67,6 +68,12 @@ const FloatingActionButton = dynamic(
   { ssr: false }
 );
 
+const SiteChatbot = dynamic(
+  () =>
+    import('@/components/chatbot/site-chatbot').then((mod) => mod.SiteChatbot),
+  { ssr: false }
+);
+
 import { DynamicBrandStyleTag } from '@/components/branding-provider';
 import { SmoothScrollProvider } from '@/components/smooth-scroll-provider';
 import { RouteProgressBar } from '@/components/motion';
@@ -76,7 +83,7 @@ import {
   getPublicGlobalSeo,
   getSeasonalEffectSettings,
 } from '@/lib/api';
-import { getFloatingButtonSettings } from '@/lib/api/cms';
+import { getFloatingButtonSettings, getChatbotSettings } from '@/lib/api/cms';
 import { ScriptInjector } from '@/components/script-injector';
 import { getSiteUrl } from '@/lib/site-url';
 
@@ -173,12 +180,13 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [headerData, scriptSettings, globalSeo, seasonalEffects, floatingButton] = await Promise.all([
+  const [headerData, scriptSettings, globalSeo, seasonalEffects, floatingButton, chatbotConfig] = await Promise.all([
     getHeaderData(),
     getScriptSettings().catch(() => null),
     getPublicGlobalSeo().catch(() => null),
     getSeasonalEffectSettings().catch(() => null),
     getFloatingButtonSettings().catch(() => null),
+    getChatbotSettings().catch(() => null),
   ]);
 
   const companyName = globalSeo?.organizationName || headerData.branding?.companyName || 'Gypsym Technology';
@@ -234,6 +242,13 @@ export default async function RootLayout({
       : candidateFavicon;
   const isSvg = rawFavicon.includes('svg') || rawFavicon.startsWith('data:image/svg');
 
+  const serverDefaultTheme: 'dark' | 'light' | 'system' =
+    headerData.branding?.defaultTheme === 'dark' ||
+    headerData.branding?.defaultTheme === 'light' ||
+    headerData.branding?.defaultTheme === 'system'
+      ? headerData.branding.defaultTheme
+      : 'light';
+
   return (
     <html lang="en" className={`${inter.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
@@ -247,16 +262,16 @@ export default async function RootLayout({
         />
         <script
           id="gypsym-theme-init"
-          dangerouslySetInnerHTML={{ __html: themeInitScript }}
+          dangerouslySetInnerHTML={{ __html: getThemeInitScript(serverDefaultTheme) }}
         />
         <DynamicBrandStyleTag tokens={{ faviconUrl: rawFavicon }} />
         <ScriptInjector settings={scriptSettings} />
       </head>
       <body
-        className={`min-h-screen flex flex-col justify-between bg-[#f4f3ef] font-sans text-neutral-900 antialiased selection:bg-lime-200`}
+        className="min-h-screen flex flex-col justify-between bg-[#f4f3ef] dark:bg-[#09090b] font-sans text-neutral-900 dark:text-neutral-100 antialiased selection:bg-lime-200 dark:selection:bg-lime-900/50"
         suppressHydrationWarning
       >
-        <ThemeProvider defaultTheme="light">
+        <ThemeProvider defaultTheme={serverDefaultTheme}>
           <SmoothScrollProvider>
             <RouteProgressBar />
             <Header />
@@ -265,6 +280,11 @@ export default async function RootLayout({
             <SearchModal />
             <SeasonalEffectsOverlay config={seasonalEffects} />
             <FloatingActionButton config={floatingButton} />
+            <SiteChatbot
+              config={chatbotConfig}
+              hasFloatingButton={Boolean(floatingButton?.enabled && floatingButton?.url)}
+              floatingButtonPosition={floatingButton?.position}
+            />
             <PwaManager />
             <WebVitalsReporter />
           </SmoothScrollProvider>

@@ -139,7 +139,7 @@ export default async function RoiCalculatorPage() {
 
   return (
     // bg-[#f4f3ef] matches the SubpageHero outer wrapper exactly — one seamless background
-    <div className="w-full bg-[#f4f3ef]">
+    <div className="w-full bg-[#f4f3ef] dark:bg-[#09090b]">
       <JsonLd data={breadcrumbSchema} />
       <JsonLd data={webPageSchema} />
       {faqSchema && <JsonLd data={faqSchema} />}
@@ -189,13 +189,13 @@ export default async function RoiCalculatorPage() {
                 <span className="inline-block w-2 h-2 rounded-full bg-[#d9287c]" />
                 <span>Interactive CRO Simulator</span>
               </div>
-              <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 leading-[1.15] sm:leading-[1.12]">
+              <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 dark:text-white leading-[1.15] sm:leading-[1.12]">
                 Model Your Store&apos;s{' '}
                 <span className="font-serif italic font-normal text-[1.12em] tracking-normal inline-block px-1">
                   Latency Dividend
                 </span>
               </h2>
-              <p className="text-base sm:text-lg text-neutral-700 leading-relaxed max-w-2xl mx-auto pt-1">
+              <p className="text-base sm:text-lg text-neutral-700 dark:text-neutral-300 leading-relaxed max-w-2xl mx-auto pt-1">
                 Configure your current metrics below to calculate empirical conversion expansion and annual top-line incremental gains.
               </p>
             </div>
@@ -203,7 +203,7 @@ export default async function RoiCalculatorPage() {
 
           <ScrollReveal direction="up" delay={0.1}>
             {/* Calculator card on bg-white for contrast against #f4f3ef page bg */}
-            <div className="bg-white rounded-[22px] sm:rounded-[30px] border border-neutral-200/70 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] p-6 sm:p-10 md:p-12">
+            <div className="bg-white dark:bg-neutral-900 rounded-[22px] sm:rounded-[30px] border border-neutral-200/70 dark:border-neutral-800 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] p-6 sm:p-10 md:p-12">
               <RevenueUpliftCalculator />
             </div>
           </ScrollReveal>
@@ -219,13 +219,13 @@ export default async function RoiCalculatorPage() {
                 <span className="inline-block w-2 h-2 rounded-full bg-[#d9287c]" />
                 <span>Empirical Speed Telemetry</span>
               </div>
-              <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 leading-[1.15] sm:leading-[1.12]">
+              <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 dark:text-white leading-[1.15] sm:leading-[1.12]">
                 Backed by Global{' '}
                 <span className="font-serif italic font-normal text-[1.12em] tracking-normal inline-block px-1">
                   E-Commerce Data
                 </span>
               </h2>
-              <p className="text-base sm:text-lg text-neutral-700 leading-relaxed max-w-2xl mx-auto pt-1">
+              <p className="text-base sm:text-lg text-neutral-700 dark:text-neutral-300 leading-relaxed max-w-2xl mx-auto pt-1">
                 Speed is not just an engineering metric — it is the highest-leverage conversion lever in enterprise digital commerce.
               </p>
             </div>
@@ -234,12 +234,12 @@ export default async function RoiCalculatorPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-8">
             {EMPIRICAL_METRICS.map((item, idx) => (
               <ScrollReveal key={idx} direction="up" delay={idx * 0.08}>
-                <div className="bg-white rounded-[22px] sm:rounded-[30px] p-5 sm:p-7 border border-neutral-200/70 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] flex flex-col justify-between hover:shadow-md transition-shadow duration-200 h-full space-y-3">
-                  <span className="text-xs font-mono font-semibold text-neutral-500 block uppercase tracking-wider">
+                <div className="bg-white dark:bg-neutral-900 rounded-[22px] sm:rounded-[30px] p-5 sm:p-7 border border-neutral-200/70 dark:border-neutral-800 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] flex flex-col justify-between hover:shadow-md transition-shadow duration-200 h-full space-y-3">
+                  <span className="text-xs font-mono font-semibold text-neutral-500 dark:text-neutral-400 block uppercase tracking-wider">
                     {item.source}
                   </span>
                   <div className="flex items-baseline gap-2 font-mono">
-                    <span className="text-3xl sm:text-4xl font-extrabold text-neutral-900 tracking-tight">
+                    <span className="text-3xl sm:text-4xl font-extrabold text-neutral-900 dark:text-white tracking-tight">
                       <AnimatedCounter
                         value={item.stat}
                         duration={1.8}
@@ -249,12 +249,12 @@ export default async function RoiCalculatorPage() {
                       />
                     </span>
                     {item.unit && (
-                      <span className="text-base sm:text-lg font-bold text-neutral-600 font-sans tracking-tight">
+                      <span className="text-base sm:text-lg font-bold text-neutral-600 dark:text-neutral-300 font-sans tracking-tight">
                         {item.unit}
                       </span>
                     )}
                   </div>
-                  <p className="text-sm leading-relaxed text-neutral-600">
+                  <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
                     {item.desc}
                   </p>
                 </div>
@@ -273,13 +273,13 @@ export default async function RoiCalculatorPage() {
                 <span className="inline-block w-2 h-2 rounded-full bg-[#d9287c]" />
                 <span>Technical FAQ</span>
               </div>
-              <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 leading-[1.15] sm:leading-[1.12]">
+              <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 dark:text-white leading-[1.15] sm:leading-[1.12]">
                 Frequently Asked{' '}
                 <span className="font-serif italic font-normal text-[1.12em] tracking-normal inline-block px-1">
                   Questions
                 </span>
               </h2>
-              <p className="text-base sm:text-lg text-neutral-700 leading-relaxed">
+              <p className="text-base sm:text-lg text-neutral-700 dark:text-neutral-300 leading-relaxed">
                 Everything you need to know about headless migration, speed ROI, and the Gypsym architecture.
               </p>
             </div>
@@ -288,12 +288,12 @@ export default async function RoiCalculatorPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-8">
             {FAQS.map((faq, idx) => (
               <ScrollReveal key={idx} direction="up" delay={idx * 0.06}>
-                <div className="bg-white rounded-[22px] sm:rounded-[30px] p-5 sm:p-7 border border-neutral-200/70 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] space-y-2.5 text-left hover:shadow-md transition-shadow duration-200 h-full">
-                  <h3 className="text-sm sm:text-base font-bold text-neutral-900 flex items-start gap-2.5">
+                <div className="bg-white dark:bg-neutral-900 rounded-[22px] sm:rounded-[30px] p-5 sm:p-7 border border-neutral-200/70 dark:border-neutral-800 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] space-y-2.5 text-left hover:shadow-md transition-shadow duration-200 h-full">
+                  <h3 className="text-sm sm:text-base font-bold text-neutral-900 dark:text-white flex items-start gap-2.5">
                     <HelpCircle className="w-4 h-4 text-[#d9287c] shrink-0 mt-0.5" />
                     <span>{faq.q}</span>
                   </h3>
-                  <p className="text-sm text-neutral-600 leading-relaxed pl-6">
+                  <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed pl-6">
                     {faq.a}
                   </p>
                 </div>

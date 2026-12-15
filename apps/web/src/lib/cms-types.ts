@@ -125,6 +125,7 @@ export interface HeaderDataDto {
 export interface BrandSettingsDto {
   id?: string;
   companyName: string;
+  defaultTheme?: 'dark' | 'light' | 'system';
   colors?: {
     primaryColorHsl?: string;
     secondaryColorHsl?: string;

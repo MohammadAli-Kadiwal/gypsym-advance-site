@@ -248,7 +248,7 @@ export default async function AboutPage() {
                 <span>{storyPayload.eyebrow || 'OUR ETHOS & ARCHITECTURAL PHILOSOPHY'}</span>
               </div>
 
-              <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 leading-[1.15] sm:leading-[1.12] whitespace-pre-line">
+              <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 dark:text-white leading-[1.15] sm:leading-[1.12] whitespace-pre-line">
                 {renderTitleWithHighlight(
                   storyPayload.title || 'Built Different: Code Quality Without Compromise',
                   storyPayload.titleHighlight || 'Code Quality',
@@ -256,7 +256,7 @@ export default async function AboutPage() {
                 )}
               </h2>
 
-              <p className="text-base sm:text-lg text-neutral-700 leading-relaxed max-w-2xl mx-auto">
+              <p className="text-base sm:text-lg text-neutral-700 dark:text-neutral-300 leading-relaxed max-w-2xl mx-auto">
                 {storyPayload.description ||
                   'Most agencies hand off projects to junior devs while charging astronomical fees. We operate with a dedicated squad of senior developers, providing high-touch engineering that moves your conversion needle.'}
               </p>
@@ -266,7 +266,7 @@ export default async function AboutPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {pillars.map((pil: any, idx: number) => (
               <ScrollReveal key={idx} direction="up" delay={idx * 0.08}>
-                <div className="p-6 sm:p-8 rounded-[22px] sm:rounded-[30px] bg-white border border-neutral-200/70 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] space-y-3 hover:shadow-md transition-shadow">
+                <div className="p-6 sm:p-8 rounded-[22px] sm:rounded-[30px] bg-white dark:bg-neutral-900 border border-neutral-200/70 dark:border-neutral-800 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] space-y-3 hover:shadow-md transition-shadow">
                   <div className="flex items-center gap-2 text-[#d9287c]">
                     <span className="h-7 w-7 rounded-xl bg-[#d9287c]/10 text-[#d9287c] flex items-center justify-center font-mono text-xs font-bold">
                       <AnimatedCounter
@@ -277,9 +277,9 @@ export default async function AboutPage() {
                         once={false}
                       />
                     </span>
-                    <h3 className="text-lg font-bold text-neutral-900">{pil.title}</h3>
+                    <h3 className="text-lg font-bold text-neutral-900 dark:text-white">{pil.title}</h3>
                   </div>
-                  <p className="text-sm text-neutral-600 leading-relaxed pl-9">{pil.desc}</p>
+                  <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed pl-9">{pil.desc}</p>
                 </div>
               </ScrollReveal>
             ))}
@@ -298,7 +298,7 @@ export default async function AboutPage() {
                 <span>{teamPayload.eyebrow || 'DIRECT ACCESS'}</span>
               </div>
 
-              <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 leading-[1.15] sm:leading-[1.12] whitespace-pre-line">
+              <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 dark:text-white leading-[1.15] sm:leading-[1.12] whitespace-pre-line">
                 {renderTitleWithHighlight(
                   teamPayload.title || 'Direct Access to Senior Technical Minds',
                   teamPayload.titleHighlight || 'Technical Minds',
@@ -306,7 +306,7 @@ export default async function AboutPage() {
                 )}
               </h2>
 
-              <p className="text-base sm:text-lg text-neutral-700 leading-relaxed max-w-2xl mx-auto">
+              <p className="text-base sm:text-lg text-neutral-700 dark:text-neutral-300 leading-relaxed max-w-2xl mx-auto">
                 {teamPayload.description ||
                   'No account executives filtering your requirements. Direct collaboration with experienced specialists.'}
               </p>
@@ -316,7 +316,7 @@ export default async function AboutPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {team.map((mem: any, idx: number) => (
               <ScrollReveal key={idx} direction="up" delay={idx * 0.1}>
-                <div className="p-6 sm:p-7 rounded-[22px] sm:rounded-[28px] bg-white border border-neutral-200/70 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] space-y-3 hover:shadow-md transition-shadow">
+                <div className="p-6 sm:p-7 rounded-[22px] sm:rounded-[28px] bg-white dark:bg-neutral-900 border border-neutral-200/70 dark:border-neutral-800 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] space-y-3 hover:shadow-md transition-shadow">
                   {mem.avatar ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -324,7 +324,7 @@ export default async function AboutPage() {
                       alt={mem.name}
                       loading="lazy"
                       decoding="async"
-                      className="h-12 w-12 rounded-xl object-cover border border-neutral-200/80 shadow-2xs"
+                      className="h-12 w-12 rounded-xl object-cover border border-neutral-200/80 dark:border-neutral-700 shadow-2xs"
                     />
                   ) : (
                     <div className="h-12 w-12 rounded-xl bg-[#d9287c]/10 text-[#d9287c] flex items-center justify-center font-bold text-sm">
@@ -332,10 +332,10 @@ export default async function AboutPage() {
                     </div>
                   )}
                   <div>
-                    <h3 className="font-bold text-base text-neutral-900">{mem.name}</h3>
+                    <h3 className="font-bold text-base text-neutral-900 dark:text-white">{mem.name}</h3>
                     <p className="text-xs font-semibold text-[#d9287c]">{mem.role}</p>
                   </div>
-                  <p className="text-xs text-neutral-600 leading-relaxed">{mem.bio}</p>
+                  <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">{mem.bio}</p>
                 </div>
               </ScrollReveal>
             ))}

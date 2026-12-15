@@ -30,11 +30,11 @@ export function ServiceFaqAccordion({ faqs, serviceTitle }: ServiceFaqProps) {
               <span className="inline-block w-2 h-2 rounded-full bg-[#d9287c]" />
               <span>GOT QUESTIONS?</span>
             </div>
-            <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 leading-[1.15] sm:leading-[1.12] whitespace-pre-line">
+            <h2 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 dark:text-white leading-[1.15] sm:leading-[1.12] whitespace-pre-line">
               Frequently Asked Questions About{' '}
-              <span className="font-serif italic font-normal text-neutral-900">{serviceTitle}</span>
+              <span className="font-serif italic font-normal text-neutral-900 dark:text-white">{serviceTitle}</span>
             </h2>
-            <p className="text-base sm:text-lg text-neutral-700 leading-relaxed max-w-2xl mx-auto pt-1">
+            <p className="text-base sm:text-lg text-neutral-700 dark:text-neutral-300 leading-relaxed max-w-2xl mx-auto pt-1">
               Clear answers to common questions about our technical execution and delivery timelines.
             </p>
           </div>
@@ -47,24 +47,24 @@ export function ServiceFaqAccordion({ faqs, serviceTitle }: ServiceFaqProps) {
             return (
               <ScrollReveal key={idx} direction="up" delay={idx * 40} intensity="subtle">
                 <div
-                  className="rounded-xl border border-neutral-200/80 bg-white overflow-hidden transition-all duration-200 shadow-sm"
+                  className="rounded-xl border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden transition-all duration-200 shadow-sm"
                 >
                   <button
                     type="button"
                     onClick={() => toggleFaq(idx)}
-                    className="w-full py-4 sm:py-5 px-5 sm:px-6 text-left flex items-center justify-between gap-4 font-semibold text-neutral-900 hover:text-neutral-950 cursor-pointer focus:outline-none"
+                    className="w-full py-4 sm:py-5 px-5 sm:px-6 text-left flex items-center justify-between gap-4 font-semibold text-neutral-900 dark:text-white hover:text-neutral-950 dark:hover:text-white cursor-pointer focus:outline-none"
                     aria-expanded={isOpen}
                   >
                     <span className="text-sm sm:text-base">{faq.question}</span>
                     <ChevronDown
-                      className={`w-4 h-4 sm:w-5 sm:h-5 text-neutral-500 shrink-0 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180 text-neutral-900' : ''
+                      className={`w-4 h-4 sm:w-5 sm:h-5 text-neutral-500 dark:text-neutral-400 shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-neutral-900 dark:text-white' : ''
                       }`}
                     />
                   </button>
 
                   {isOpen && (
-                    <div className="px-5 sm:px-6 pb-5 pt-1 text-xs sm:text-sm text-neutral-600 leading-relaxed border-t border-neutral-100 bg-neutral-50/30">
+                    <div className="px-5 sm:px-6 pb-5 pt-1 text-xs sm:text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed border-t border-neutral-100 dark:border-neutral-800 bg-neutral-50/30 dark:bg-neutral-800/30">
                       {faq.answer}
                     </div>
                   )}

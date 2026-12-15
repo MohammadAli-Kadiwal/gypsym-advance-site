@@ -22,27 +22,23 @@ export function ThemeProvider({
   defaultTheme?: Theme;
 }) {
   const [theme, setThemeState] = React.useState<Theme>(defaultTheme);
-  const [resolvedTheme, setResolvedTheme] = React.useState<'dark' | 'light'>('dark');
+  const [resolvedTheme, setResolvedTheme] = React.useState<'dark' | 'light'>(
+    defaultTheme === 'dark' ? 'dark' : 'light'
+  );
 
-  // Sync state on mount
+  // Sync state on mount: only use localStorage if the user explicitly toggled theme previously
   React.useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY) as Theme | null;
-      if (saved) {
+      if (saved === 'light' || saved === 'dark' || saved === 'system') {
         setThemeState(saved);
       } else {
-        const brandSettings = localStorage.getItem('gypsym_branding_settings');
-        if (brandSettings) {
-          const parsed = JSON.parse(brandSettings);
-          if (parsed.defaultTheme) {
-            setThemeState(parsed.defaultTheme);
-          }
-        }
+        setThemeState(defaultTheme);
       }
     } catch {
       // Ignore localStorage access errors
     }
-  }, []);
+  }, [defaultTheme]);
 
   // Update DOM and resolved theme
   React.useEffect(() => {
@@ -61,13 +57,6 @@ export function ThemeProvider({
       root.classList.remove('light', 'dark');
       root.classList.add(active);
       root.style.colorScheme = active;
-
-      try {
-        localStorage.setItem(STORAGE_KEY, theme);
-        document.cookie = `${STORAGE_KEY}=${theme}; path=/; max-age=31536000; SameSite=Lax`;
-      } catch {
-        // Ignore storage exceptions
-      }
     };
 
     applyTheme();
@@ -82,6 +71,12 @@ export function ThemeProvider({
 
   const setTheme = React.useCallback((newTheme: Theme) => {
     setThemeState(newTheme);
+    try {
+      localStorage.setItem(STORAGE_KEY, newTheme);
+      document.cookie = `${STORAGE_KEY}=${newTheme}; path=/; max-age=31536000; SameSite=Lax`;
+    } catch {
+      // Ignore storage exceptions
+    }
   }, []);
 
   return (
@@ -102,12 +97,14 @@ export function useTheme() {
 /**
  * Script injected into <head> to prevent theme flash (FOUC) before hydration.
  */
-export const themeInitScript = `
+export function getThemeInitScript(defaultTheme: Theme = 'light'): string {
+  const safeDefault = defaultTheme === 'dark' || defaultTheme === 'system' ? defaultTheme : 'light';
+  return `
 (function() {
   try {
     var stored = localStorage.getItem('${STORAGE_KEY}');
     var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    var defaultSetting = 'dark';
+    var defaultSetting = '${safeDefault}';
     try {
       var brandRaw = localStorage.getItem('gypsym_branding_settings');
       if (brandRaw) {
@@ -118,7 +115,7 @@ export const themeInitScript = `
       }
     } catch(err) {}
 
-    var active = 'dark';
+    var active = '${safeDefault === 'dark' ? 'dark' : 'light'}';
     if (stored === 'light') {
       active = 'light';
     } else if (stored === 'dark') {
@@ -129,8 +126,8 @@ export const themeInitScript = `
       active = 'light';
     } else if (defaultSetting === 'system') {
       active = systemDark ? 'dark' : 'light';
-    } else {
-      active = 'dark'; // Gypsym Cosmic Obsidian Default
+    } else if (defaultSetting === 'dark') {
+      active = 'dark';
     }
     document.documentElement.classList.remove('light', 'dark');
     document.documentElement.classList.add(active);
@@ -138,3 +135,6 @@ export const themeInitScript = `
   } catch (e) {}
 })();
 `;
+}
+
+export const themeInitScript = getThemeInitScript('light');

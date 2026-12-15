@@ -79,7 +79,7 @@ const notFoundCtaSection: PageSectionDto = {
 
 export default function NotFound() {
   return (
-    <div className="w-full min-h-[calc(100vh-80px)] flex flex-col justify-between bg-[#f4f3ef] text-neutral-900">
+    <div className="w-full min-h-[calc(100vh-80px)] flex flex-col justify-between bg-[#f4f3ef] dark:bg-[#09090b] text-neutral-900 dark:text-neutral-100">
       {/* Top 404 Hero Section — matching home page container and branding */}
       <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-6 md:px-8 pt-32 sm:pt-40 md:pt-48 lg:pt-52 pb-12 sm:pb-16">
         <ScrollReveal direction="up">
@@ -91,15 +91,15 @@ export default function NotFound() {
             </div>
 
             {/* Headline with Instrument Serif highlight */}
-            <h1 className="text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight text-neutral-900 leading-[1.12]">
+            <h1 className="text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight text-neutral-900 dark:text-white leading-[1.12]">
               Page not{' '}
-              <span className="font-serif italic font-normal text-[1.06em] text-neutral-900">
+              <span className="font-serif italic font-normal text-[1.06em] text-neutral-900 dark:text-white">
                 found
               </span>
             </h1>
 
             {/* Description */}
-            <p className="text-base sm:text-lg text-neutral-600 leading-relaxed max-w-2xl mx-auto">
+            <p className="text-base sm:text-lg text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-2xl mx-auto">
               The resource or endpoint you requested is not available on the Gypsym Technology
               platform. It may have been relocated, updated, or temporarily decommissioned.
             </p>
@@ -108,14 +108,14 @@ export default function NotFound() {
             <div className="pt-2 sm:pt-4 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 w-full">
               <Link
                 href="/"
-                className="inline-flex items-center justify-center space-x-2.5 px-7 sm:px-9 py-3.5 sm:py-4 rounded-full bg-neutral-900 hover:bg-[#d9287c] text-white font-semibold text-sm sm:text-base shadow-sm hover:shadow-lg hover:shadow-[#d9287c]/25 transition-all duration-300 group w-full sm:w-auto cursor-pointer"
+                className="inline-flex items-center justify-center space-x-2.5 px-7 sm:px-9 py-3.5 sm:py-4 rounded-full bg-neutral-900 dark:bg-white hover:bg-[#d9287c] dark:hover:bg-[#d9287c] text-white dark:text-neutral-950 dark:hover:text-white font-semibold text-sm sm:text-base shadow-sm hover:shadow-lg hover:shadow-[#d9287c]/25 transition-all duration-300 group w-full sm:w-auto cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
                 <span>Back to Homepage</span>
               </Link>
               <Link
                 href="/contact"
-                className="inline-flex items-center justify-center space-x-2.5 px-7 sm:px-9 py-3.5 sm:py-4 rounded-full bg-white hover:bg-neutral-50 text-neutral-900 border border-neutral-200/90 font-semibold text-sm sm:text-base shadow-2xs transition-all duration-200 w-full sm:w-auto"
+                className="inline-flex items-center justify-center space-x-2.5 px-7 sm:px-9 py-3.5 sm:py-4 rounded-full bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-900 dark:text-white border border-neutral-200/90 dark:border-neutral-800 font-semibold text-sm sm:text-base shadow-2xs transition-all duration-200 w-full sm:w-auto"
               >
                 <span>Report an Issue</span>
                 <ArrowRight className="w-4 h-4 opacity-60" />
@@ -139,30 +139,30 @@ export default function NotFound() {
               <RevealItem key={href}>
                 <Link
                   href={href}
-                  className="group bg-white rounded-[24px] sm:rounded-[28px] p-6 border border-neutral-200/80 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.03)] hover:shadow-[0_12px_32px_-6px_rgba(0,0,0,0.08)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between h-full text-left"
+                  className="group bg-white dark:bg-neutral-900 rounded-[24px] sm:rounded-[28px] p-6 border border-neutral-200/80 dark:border-neutral-800 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.03)] hover:shadow-[0_12px_32px_-6px_rgba(0,0,0,0.08)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between h-full text-left"
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <div className="w-10 h-10 rounded-2xl bg-neutral-50 border border-neutral-100 flex items-center justify-center text-neutral-800 group-hover:bg-[#d9287c]/10 group-hover:text-[#d9287c] group-hover:border-[#d9287c]/20 transition-all duration-200">
+                      <div className="w-10 h-10 rounded-2xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-100 dark:border-neutral-700 flex items-center justify-center text-neutral-800 dark:text-neutral-200 group-hover:bg-[#d9287c]/10 group-hover:text-[#d9287c] group-hover:border-[#d9287c]/20 transition-all duration-200">
                         <Icon className="w-5 h-5" />
                       </div>
-                      <span className="text-[11px] font-mono font-medium px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-500 group-hover:bg-[#d9287c]/10 group-hover:text-[#d9287c] transition-colors">
+                      <span className="text-[11px] font-mono font-medium px-2.5 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 group-hover:bg-[#d9287c]/10 group-hover:text-[#d9287c] transition-colors">
                         {badge}
                       </span>
                     </div>
 
                     <div className="space-y-1.5">
-                      <h3 className="text-base font-bold text-neutral-900 group-hover:text-[#d9287c] transition-colors flex items-center gap-1.5">
+                      <h3 className="text-base font-bold text-neutral-900 dark:text-white group-hover:text-[#d9287c] transition-colors flex items-center gap-1.5">
                         {label}
                         <ArrowRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200" />
                       </h3>
-                      <p className="text-xs text-neutral-500 leading-relaxed">
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
                         {description}
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-6 pt-4 border-t border-neutral-100 flex items-center text-xs font-semibold text-neutral-700 group-hover:text-[#d9287c] transition-colors">
+                  <div className="mt-6 pt-4 border-t border-neutral-100 dark:border-neutral-800 flex items-center text-xs font-semibold text-neutral-700 dark:text-neutral-300 group-hover:text-[#d9287c] transition-colors">
                     <span>Explore section</span>
                     <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
                   </div>

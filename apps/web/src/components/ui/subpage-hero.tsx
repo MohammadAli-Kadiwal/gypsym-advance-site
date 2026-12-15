@@ -48,10 +48,10 @@ export function SubpageHero({
   className = '',
 }: SubpageHeroProps) {
   return (
-    <div className={`w-full bg-[#f4f3ef] px-1.5 sm:px-2 md:px-3 pt-[clamp(6px,1vw,10px)] ${className}`}>
+    <div className={`w-full bg-[#f4f3ef] dark:bg-[#09090b] px-1.5 sm:px-2 md:px-3 pt-[clamp(6px,1vw,10px)] ${className}`}>
       <section
         aria-label={ariaLabel}
-        className="relative isolate w-full rounded-[18px] sm:rounded-[22px] md:rounded-[28px] overflow-hidden flex flex-col shadow-sm border border-neutral-200/50"
+        className="relative isolate w-full rounded-[18px] sm:rounded-[22px] md:rounded-[28px] overflow-hidden flex flex-col shadow-sm border border-neutral-200/50 dark:border-neutral-800/80"
         style={{
           minHeight: 'calc(100dvh - clamp(10px, 2vw, 16px) - 16px)',
           height: 'calc(100dvh - clamp(10px, 2vw, 16px) - 16px)',
@@ -160,16 +160,16 @@ export function SubpageHero({
 
         {/* Low-Profile Agency Credentials Strip */}
         {showHeroStrip && credentials && credentials.length > 0 && (
-          <div className="w-full relative z-10 mt-auto border-t border-white/15 bg-white/95 backdrop-blur-md">
+          <div className="w-full relative z-10 mt-auto border-t border-white/15 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-md">
             <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-8 py-3.5 sm:py-4">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 divide-y md:divide-y-0 md:divide-x divide-neutral-200/80">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 divide-y md:divide-y-0 md:divide-x divide-neutral-200/80 dark:divide-neutral-800">
                 {credentials.map((item, i) => (
                   <div
                     key={i}
                     className={`flex flex-col justify-center ${i > 0 ? 'pt-2 md:pt-0 md:pl-6' : ''}`}
                   >
                     <div className="flex items-baseline gap-2">
-                      <span className="text-[17px] sm:text-[20px] md:text-[22px] font-bold text-neutral-900 tracking-tight">
+                      <span className="text-[17px] sm:text-[20px] md:text-[22px] font-bold text-neutral-900 dark:text-white tracking-tight">
                         <AnimatedCounter
                           value={item.value}
                           duration={1.8}
@@ -179,10 +179,10 @@ export function SubpageHero({
                         />
                       </span>
                     </div>
-                    <span className="text-[11px] sm:text-[12px] font-semibold text-neutral-800 tracking-tight">
+                    <span className="text-[11px] sm:text-[12px] font-semibold text-neutral-800 dark:text-neutral-200 tracking-tight">
                       {item.label}
                     </span>
-                    <span className="text-[10px] text-neutral-500 font-mono">
+                    <span className="text-[10px] text-neutral-500 dark:text-neutral-400 font-mono">
                       {item.sub}
                     </span>
                   </div>

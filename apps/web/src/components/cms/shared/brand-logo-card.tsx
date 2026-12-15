@@ -62,10 +62,10 @@ export function BrandLogoCard({
     logoStyle === 'original'
       ? 'opacity-90 group-hover:opacity-100 transition-all duration-300'
       : logoStyle === 'monochrome'
-      ? 'brightness-0 dark:invert opacity-75 group-hover:opacity-100 transition-all duration-300'
+      ? 'brightness-0 opacity-75 group-hover:opacity-100 transition-all duration-300'
       : logoStyle === 'grayscale'
       ? 'grayscale opacity-75 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-300'
-      : 'grayscale opacity-70 dark:opacity-65 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-300';
+      : 'grayscale opacity-70 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-300';
 
   const logoMaxHeight =
     logoSize === 'small'
@@ -81,8 +81,8 @@ export function BrandLogoCard({
       {...(wrapperProps as any)}
       className={`group relative flex items-center justify-center transition-all duration-300 ${
         isCard
-          ? 'w-full h-[56px] sm:h-[64px] md:h-[70px] px-2 sm:px-3.5 py-1.5 rounded-xl sm:rounded-2xl bg-white/90 dark:bg-neutral-800/60 backdrop-blur-xs border border-neutral-200/80 dark:border-neutral-700/60 shadow-2xs hover:shadow-md hover:shadow-black/5 dark:hover:shadow-black/20 hover:border-[#d9287c]/30 hover:bg-white dark:hover:bg-neutral-800/90 text-neutral-900 dark:text-white'
-          : 'w-full h-10 sm:h-12 md:h-14 px-1.5'
+          ? 'w-full h-[56px] sm:h-[64px] md:h-[70px] px-2 sm:px-3.5 py-1.5 rounded-xl sm:rounded-2xl bg-white dark:bg-white border border-neutral-200/80 dark:border-neutral-700/60 shadow-2xs hover:shadow-md hover:shadow-black/5 hover:border-[#d9287c]/30 text-neutral-900'
+          : 'w-full h-10 sm:h-12 md:h-14 px-1.5 rounded-xl bg-white dark:bg-white'
       } ${
         hoverEffect && !prefersReducedMotion ? 'hover:-translate-y-1' : ''
       }`}
@@ -101,7 +101,7 @@ export function BrandLogoCard({
             alt={item.name}
             width={140}
             height={36}
-            className={`w-auto h-auto ${logoMaxHeight} max-w-[88%] object-contain select-none transition-all duration-300 [mix-blend-mode:multiply] dark:[mix-blend-mode:screen] ${logoFilterClass} ${
+            className={`w-auto h-auto ${logoMaxHeight} max-w-[88%] object-contain select-none transition-all duration-300 [mix-blend-mode:multiply] ${logoFilterClass} ${
               hoverEffect && !prefersReducedMotion ? 'group-hover:scale-105' : ''
             }`}
             loading="lazy"
@@ -111,7 +111,7 @@ export function BrandLogoCard({
           />
         </div>
       ) : (
-        <span className="text-[10px] sm:text-xs md:text-sm font-semibold tracking-tight text-neutral-700 dark:text-neutral-300 truncate max-w-[85px] sm:max-w-[130px] text-center px-1">
+        <span className="text-[10px] sm:text-xs md:text-sm font-semibold tracking-tight text-neutral-700 truncate max-w-[85px] sm:max-w-[130px] text-center px-1">
           {item.name}
         </span>
       )}

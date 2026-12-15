@@ -141,6 +141,21 @@ export const getFloatingButtonSettings = cache(async (): Promise<any | null> => 
   }
 });
 
+export const getChatbotSettings = cache(async (): Promise<any | null> => {
+  try {
+    const res = await fetch(`${getBaseUrl()}/settings/chatbot`, {
+      next: { tags: ['chatbot-settings'], revalidate: 10 },
+    });
+    if (!res.ok) {
+      return null;
+    }
+    const json = await res.json();
+    return json?.data || json || null;
+  } catch {
+    return null;
+  }
+});
+
 /**
  * Fetch consolidated Header data (Branding, Navigation, Header Configuration)
  */
