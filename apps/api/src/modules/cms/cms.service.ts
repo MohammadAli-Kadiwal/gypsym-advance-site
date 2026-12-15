@@ -3206,7 +3206,8 @@ export class CmsService implements OnModuleInit {
       fallbackMessage:
         "I couldn't find an exact match in our site info. You can explore our services or speak directly with our engineers.",
       primaryColor: '#18181b',
-      launcherIcon: 'chat' as 'chat' | 'bot' | 'sparkles' | 'help',
+      launcherIcon: 'chat' as 'chat' | 'bot' | 'sparkles' | 'help' | 'custom',
+      customIconUrl: null as string | null,
       showPulse: true,
       includeServices: true,
       includePortfolio: true,
@@ -3236,17 +3237,32 @@ export class CmsService implements OnModuleInit {
             ...(setting.value as Record<string, any>),
           };
 
-    this.cache.set(cacheKey, merged, 300);
-    return merged;
+    const result = {
+      ...merged,
+      customIconUrl: this.externalizeDataUri('chatbot-icon', merged.customIconUrl),
+    };
+    this.cache.set(cacheKey, result, 300);
+    return result;
   }
 
   async updateChatbotSettings(data: any): Promise<any> {
-    const allowedIcons = ['chat', 'bot', 'sparkles', 'help'];
+    const allowedIcons = ['chat', 'bot', 'sparkles', 'help', 'custom'];
     const launcherIcon = allowedIcons.includes(data?.launcherIcon) ? data.launcherIcon : 'chat';
     const safeHex = (val: unknown, fallback: string) =>
       typeof val === 'string' && /^#[0-9a-fA-F]{6}$/.test(val.trim()) ? val.trim() : fallback;
     const safeText = (val: unknown, fallback: string, maxLen = 500) =>
       typeof val === 'string' && val.trim() ? val.trim().slice(0, maxLen) : fallback;
+    const rawCustom = typeof data?.customIconUrl === 'string' ? data.customIconUrl.trim() : '';
+    const customIconUrl =
+      rawCustom &&
+      (rawCustom.startsWith('data:image/svg+xml') ||
+        rawCustom.startsWith('data:image/png') ||
+        rawCustom.startsWith('data:image/webp') ||
+        rawCustom.startsWith('https://') ||
+        rawCustom.startsWith('http://') ||
+        rawCustom.startsWith('/'))
+        ? rawCustom
+        : null;
 
     const quickReplies = Array.isArray(data?.quickReplies)
       ? data.quickReplies
@@ -3299,6 +3315,7 @@ export class CmsService implements OnModuleInit {
       ),
       primaryColor: safeHex(data?.primaryColor, '#18181b'),
       launcherIcon,
+      customIconUrl,
       showPulse: data?.showPulse !== false,
       includeServices: data?.includeServices !== false,
       includePortfolio: data?.includePortfolio !== false,
@@ -3420,11 +3437,11 @@ export class CmsService implements OnModuleInit {
       if (isBroadServiceQuery && services.length > 0) {
         const list = services
           .slice(0, 6)
-          .map((s: any) => `• ${s.title}${s.tagline ? ` — ${s.tagline}` : ''}`)
+          .map((s: any) => `• ${s.title}${s.tagline ? `: ${s.tagline}` : ''}`)
           .join('\n');
         candidates.push({
           score: 18,
-          answer: `We offer the following core services:\n${list}`,
+          answer: `Here are the core services we offer:\n${list}`,
           links: [
             { label: 'Explore All Services', url: '/services' },
             { label: 'Book a Call', url: '/book' },
@@ -3603,18 +3620,24 @@ export class CmsService implements OnModuleInit {
       });
     }
 
+    const humanizeAnswer = (text: string): string =>
+      text
+        .replace(/\s*[—–]\s*/g, ', ')
+        .replace(/,\s*,/g, ',')
+        .trim();
+
     candidates.sort((a, b) => b.score - a.score);
     const best = candidates[0];
     if (best && best.score >= 4) {
       return {
-        answer: best.answer,
+        answer: humanizeAnswer(best.answer),
         links: best.links,
         matchedSource: best.source,
       };
     }
 
     return {
-      answer: config.fallbackMessage,
+      answer: humanizeAnswer(config.fallbackMessage),
       links: [
         { label: 'Explore Services', url: '/services' },
         { label: 'Book a Call', url: '/book' },

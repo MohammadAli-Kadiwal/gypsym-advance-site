@@ -23,7 +23,8 @@ export interface SiteChatbotConfig {
   placeholder?: string;
   fallbackMessage?: string;
   primaryColor?: string;
-  launcherIcon?: 'chat' | 'bot' | 'sparkles' | 'help';
+  launcherIcon?: 'chat' | 'bot' | 'sparkles' | 'help' | 'custom';
+  customIconUrl?: string | null;
   showPulse?: boolean;
   quickReplies?: string[];
 }
@@ -33,6 +34,7 @@ interface ChatMessage {
   role: 'user' | 'bot';
   text: string;
   links?: Array<{ label: string; url: string }>;
+  isTyping?: boolean;
 }
 
 export function SiteChatbot({
@@ -48,6 +50,7 @@ export function SiteChatbot({
   const [input, setInput] = React.useState('');
   const [loading, setLoading] = React.useState(false);
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
+  const typingTimerRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
 
   const botName = config?.botName || 'Gypsym Assistant';
   const botSubtitle = config?.botSubtitle || 'Site Info & Quick Answers';
@@ -73,6 +76,12 @@ export function SiteChatbot({
   }, [welcomeMessage]);
 
   React.useEffect(() => {
+    return () => {
+      if (typingTimerRef.current) clearInterval(typingTimerRef.current);
+    };
+  }, []);
+
+  React.useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
@@ -87,6 +96,16 @@ export function SiteChatbot({
   const sideClass = position === 'left' ? 'left-4 sm:left-6' : 'right-4 sm:right-6';
 
   const renderLauncherIcon = (className = 'h-5 w-5 text-white') => {
+    if (config.launcherIcon === 'custom' && config.customIconUrl) {
+      return (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={config.customIconUrl}
+          alt={botName}
+          className={`${className} object-contain`}
+        />
+      );
+    }
     switch (config.launcherIcon) {
       case 'bot':
         return <Bot className={className} />;
@@ -98,6 +117,46 @@ export function SiteChatbot({
       default:
         return <MessageSquare className={className} />;
     }
+  };
+
+  const streamBotReply = (
+    fullText: string,
+    links: Array<{ label: string; url: string }>
+  ) => {
+    if (typingTimerRef.current) clearInterval(typingTimerRef.current);
+    const msgId = `b-${Date.now()}`;
+    const tokens = fullText.split(/(\s+)/);
+    let cursor = 0;
+
+    setMessages((prev) => [
+      ...prev,
+      { id: msgId, role: 'bot', text: '', links: [], isTyping: true },
+    ]);
+
+    typingTimerRef.current = setInterval(() => {
+      cursor += 2;
+      const done = cursor >= tokens.length;
+      const slice = done ? fullText : tokens.slice(0, cursor).join('');
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === msgId
+            ? {
+                ...m,
+                text: slice,
+                links: done ? links : [],
+                isTyping: !done,
+              }
+            : m
+        )
+      );
+
+      if (done && typingTimerRef.current) {
+        clearInterval(typingTimerRef.current);
+        typingTimerRef.current = null;
+        setLoading(false);
+      }
+    }, 24);
   };
 
   const sendMessage = async (rawText: string) => {
@@ -115,11 +174,14 @@ export function SiteChatbot({
     setLoading(true);
 
     try {
-      const res = await fetch(`${getApiBaseUrl()}/chatbot/ask`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text }),
-      });
+      const [res] = await Promise.all([
+        fetch(`${getApiBaseUrl()}/chatbot/ask`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text }),
+        }),
+        new Promise((r) => setTimeout(r, 380)),
+      ]);
 
       if (!res.ok) {
         throw new Error('Failed to fetch answer');
@@ -134,37 +196,25 @@ export function SiteChatbot({
             "I couldn't find an exact match. Please explore our services or contact us directly.";
 
       const links = Array.isArray(data?.links) ? data.links : [];
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `b-${Date.now()}`,
-          role: 'bot',
-          text: answerText,
-          links,
-        },
-      ]);
+      streamBotReply(answerText, links);
     } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `b-${Date.now()}`,
-          role: 'bot',
-          text:
-            config.fallbackMessage ||
-            'Unable to reach site info right now. You can browse our services or contact our team directly.',
-          links: [
-            { label: 'Explore Services', url: '/services' },
-            { label: 'Contact Us', url: '/contact' },
-          ],
-        },
-      ]);
-    } finally {
-      setLoading(false);
+      streamBotReply(
+        config.fallbackMessage ||
+          'Unable to reach site info right now. You can browse our services or contact our team directly.',
+        [
+          { label: 'Explore Services', url: '/services' },
+          { label: 'Contact Us', url: '/contact' },
+        ]
+      );
     }
   };
 
   const handleReset = () => {
+    if (typingTimerRef.current) {
+      clearInterval(typingTimerRef.current);
+      typingTimerRef.current = null;
+    }
+    setLoading(false);
     setMessages([{ id: 'welcome', role: 'bot', text: welcomeMessage }]);
   };
 
@@ -175,29 +225,39 @@ export function SiteChatbot({
         position === 'left' ? 'items-start' : 'items-end'
       }`}
     >
-      {/* Chat Window */}
+      {/* Chat Window — data-lenis-prevent ensures mouse-wheel scrolling works smoothly */}
       {open && (
-        <div className="mb-3 w-[calc(100vw-2rem)] sm:w-[360px] max-h-[72vh] rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-2xl overflow-hidden flex flex-col animate-in fade-in-0 zoom-in-95 duration-200">
+        <div
+          data-lenis-prevent="true"
+          className="mb-3 w-[calc(100vw-2rem)] sm:w-[380px] h-[480px] max-h-[72vh] rounded-3xl border border-neutral-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.28)] overflow-hidden flex flex-col animate-in fade-in-0 zoom-in-95 duration-200"
+        >
           {/* Header */}
           <div
-            className="px-4 py-3 text-white flex items-center justify-between shrink-0"
+            className="px-4 py-3.5 text-white flex items-center justify-between shrink-0 relative overflow-hidden"
             style={{ backgroundColor: primaryColor }}
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="h-8 w-8 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+            <div className="absolute inset-0 bg-gradient-to-r from-white/10 via-transparent to-black/15 pointer-events-none" />
+            <div className="flex items-center gap-3 min-w-0 relative z-10">
+              <div className="relative h-9 w-9 rounded-2xl bg-white/15 backdrop-blur-xs border border-white/15 flex items-center justify-center shrink-0">
                 {renderLauncherIcon('h-4 w-4 text-white')}
+                {config.showPulse !== false && (
+                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 border-2 border-neutral-900" />
+                )}
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold truncate">{botName}</div>
-                <div className="text-[10px] opacity-85 truncate">{botSubtitle}</div>
+                <div className="text-[13px] font-bold truncate leading-tight">{botName}</div>
+                <div className="text-[11px] opacity-80 truncate flex items-center gap-1.5 mt-0.5">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  <span>{botSubtitle}</span>
+                </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1 shrink-0 relative z-10">
               <button
                 type="button"
                 onClick={handleReset}
-                className="p-1.5 rounded-lg hover:bg-white/15 transition-colors cursor-pointer"
+                className="p-1.5 rounded-xl hover:bg-white/15 transition-colors cursor-pointer"
                 title="Reset conversation"
                 aria-label="Reset conversation"
               >
@@ -206,7 +266,7 @@ export function SiteChatbot({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-white/15 transition-colors cursor-pointer"
+                className="p-1.5 rounded-xl hover:bg-white/15 transition-colors cursor-pointer"
                 title="Close chat"
                 aria-label="Close chat"
               >
@@ -215,64 +275,92 @@ export function SiteChatbot({
             </div>
           </div>
 
-          {/* Messages */}
+          {/* Scrollable Messages Area */}
           <div
             ref={scrollRef}
-            className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-neutral-50/70 dark:bg-neutral-950/60"
+            data-lenis-prevent="true"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3.5 bg-neutral-50/80 dark:bg-neutral-950/70"
           >
             {messages.map((msg) => (
               <div
                 key={msg.id}
-                className={`flex flex-col ${
-                  msg.role === 'user' ? 'items-end' : 'items-start'
-                } space-y-1.5`}
+                className={`flex items-end gap-2 ${
+                  msg.role === 'user' ? 'justify-end' : 'justify-start'
+                }`}
               >
-                <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line ${
-                    msg.role === 'user'
-                      ? 'rounded-tr-sm text-white'
-                      : 'rounded-tl-sm bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 text-neutral-800 dark:text-neutral-100 shadow-2xs'
-                  }`}
-                  style={msg.role === 'user' ? { backgroundColor: primaryColor } : undefined}
-                >
-                  {msg.text}
-                </div>
-
-                {msg.links && msg.links.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 max-w-[90%]">
-                    {msg.links.map((lnk, idx) => (
-                      <Link
-                        key={idx}
-                        href={lnk.url}
-                        onClick={() => setOpen(false)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-100 hover:border-[#d9287c] hover:text-[#d9287c] transition-colors"
-                      >
-                        <span>{lnk.label}</span>
-                        <ArrowUpRight className="h-3 w-3" />
-                      </Link>
-                    ))}
+                {msg.role === 'bot' && (
+                  <div
+                    className="h-6 w-6 rounded-full flex items-center justify-center shrink-0 mb-0.5 text-white shadow-2xs"
+                    style={{ backgroundColor: primaryColor }}
+                  >
+                    {renderLauncherIcon('h-3 w-3 text-white')}
                   </div>
                 )}
+
+                <div
+                  className={`flex flex-col ${
+                    msg.role === 'user' ? 'items-end' : 'items-start'
+                  } space-y-1.5 max-w-[82%]`}
+                >
+                  <div
+                    className={`rounded-2xl px-3.5 py-2.5 text-[12.5px] leading-relaxed whitespace-pre-line ${
+                      msg.role === 'user'
+                        ? 'rounded-br-sm text-white shadow-xs'
+                        : 'rounded-bl-sm bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 text-neutral-800 dark:text-neutral-100 shadow-2xs'
+                    }`}
+                    style={msg.role === 'user' ? { backgroundColor: primaryColor } : undefined}
+                  >
+                    {msg.text}
+                    {msg.isTyping && (
+                      <span className="inline-block w-1.5 h-3.5 ml-1 align-middle bg-current opacity-70 animate-pulse rounded-xs" />
+                    )}
+                  </div>
+
+                  {msg.links && msg.links.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-0.5 animate-in fade-in-0 duration-200">
+                      {msg.links.map((lnk, idx) => (
+                        <Link
+                          key={idx}
+                          href={lnk.url}
+                          onClick={() => setOpen(false)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-100 hover:border-[#d9287c] hover:text-[#d9287c] transition-colors shadow-2xs"
+                        >
+                          <span>{lnk.label}</span>
+                          <ArrowUpRight className="h-3 w-3" />
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             ))}
 
-            {loading && (
-              <div className="flex items-start">
-                <div className="rounded-2xl rounded-tl-sm bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 px-3.5 py-2.5 text-xs text-neutral-500">
-                  Searching site info...
+            {/* 3-Dot Typing Indicator while fetching */}
+            {loading && !messages.some((m) => m.isTyping) && (
+              <div className="flex items-end gap-2 justify-start animate-in fade-in-0 duration-150">
+                <div
+                  className="h-6 w-6 rounded-full flex items-center justify-center shrink-0 mb-0.5 text-white"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  {renderLauncherIcon('h-3 w-3 text-white')}
+                </div>
+                <div className="rounded-2xl rounded-bl-sm bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 px-3.5 py-3 shadow-2xs flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-neutral-400 animate-bounce [animation-delay:-0.3s]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-neutral-400 animate-bounce [animation-delay:-0.15s]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-neutral-400 animate-bounce" />
                 </div>
               </div>
             )}
 
             {/* Quick Reply Chips on initial state */}
             {messages.length <= 1 && quickReplies.length > 0 && (
-              <div className="pt-1 flex flex-wrap gap-1.5">
+              <div className="pt-1 flex flex-wrap gap-1.5 pl-8">
                 {quickReplies.map((qr, i) => (
                   <button
                     key={i}
                     type="button"
                     onClick={() => sendMessage(qr)}
-                    className="text-left text-[11px] px-2.5 py-1.5 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-[#d9287c] hover:text-[#d9287c] transition-colors cursor-pointer"
+                    className="text-left text-[11px] font-medium px-3 py-1.5 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-[#d9287c] hover:text-[#d9287c] hover:bg-[#d9287c]/5 transition-all cursor-pointer shadow-2xs"
                   >
                     {qr}
                   </button>
@@ -287,19 +375,19 @@ export function SiteChatbot({
               e.preventDefault();
               sendMessage(input);
             }}
-            className="p-2.5 border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 flex items-center gap-2 shrink-0"
+            className="p-3 border-t border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 flex items-center gap-2 shrink-0"
           >
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={placeholder}
-              className="flex-1 bg-transparent px-2 py-1.5 text-xs text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none"
+              className="flex-1 rounded-xl bg-neutral-100/80 dark:bg-neutral-800/80 px-3.5 py-2 text-xs text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-500 dark:placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-300 dark:focus:ring-neutral-700"
             />
             <button
               type="submit"
               disabled={!input.trim() || loading}
-              className="h-8 w-8 rounded-full flex items-center justify-center text-white disabled:opacity-40 transition-opacity cursor-pointer shrink-0"
+              className="h-8 w-8 rounded-full flex items-center justify-center text-white disabled:opacity-40 hover:scale-105 active:scale-95 transition-all cursor-pointer shrink-0 shadow-xs"
               style={{ backgroundColor: primaryColor }}
               aria-label="Send message"
             >
@@ -315,7 +403,7 @@ export function SiteChatbot({
         onClick={() => setOpen((o) => !o)}
         style={{
           backgroundColor: primaryColor,
-          boxShadow: `0 6px 24px ${primaryColor}55`,
+          boxShadow: `0 8px 28px ${primaryColor}55`,
         }}
         className="relative flex items-center justify-center h-12 w-12 rounded-full text-white hover:scale-110 active:scale-95 transition-all duration-200 focus:outline-none cursor-pointer"
         aria-label={open ? 'Close site assistant' : `Open ${botName}`}

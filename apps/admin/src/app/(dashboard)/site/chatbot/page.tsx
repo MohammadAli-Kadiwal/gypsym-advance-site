@@ -7,7 +7,6 @@ import {
   Sparkles,
   HelpCircle,
   Save,
-  RotateCcw,
   Plus,
   Trash2,
   Eye,
@@ -18,6 +17,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Send,
+  Image as ImageIcon,
+  Upload,
 } from 'lucide-react';
 import { settingsService } from '@/services/settings.service';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,7 @@ import {
   AdminPageLoadingState,
 } from '@/components/layout/admin-page';
 
-type LauncherIconType = 'chat' | 'bot' | 'sparkles' | 'help';
+type LauncherIconType = 'chat' | 'bot' | 'sparkles' | 'help' | 'custom';
 
 interface CustomQaItem {
   id: string;
@@ -51,6 +52,7 @@ interface ChatbotConfig {
   fallbackMessage: string;
   primaryColor: string;
   launcherIcon: LauncherIconType;
+  customIconUrl: string | null;
   showPulse: boolean;
   includeServices: boolean;
   includePortfolio: boolean;
@@ -72,6 +74,7 @@ const DEFAULT_CONFIG: ChatbotConfig = {
     "I couldn't find an exact match in our site info. You can explore our services or speak directly with our engineers.",
   primaryColor: '#18181b',
   launcherIcon: 'chat',
+  customIconUrl: null,
   showPulse: true,
   includeServices: true,
   includePortfolio: true,
@@ -95,6 +98,7 @@ const ICON_OPTIONS: Array<{
   { id: 'bot', label: 'Assistant Bot', icon: Bot },
   { id: 'sparkles', label: 'Smart Help', icon: Sparkles },
   { id: 'help', label: 'Help Circle', icon: HelpCircle },
+  { id: 'custom', label: 'Custom Upload', icon: ImageIcon },
 ];
 
 export default function ChatbotSettingsPage() {
@@ -102,6 +106,7 @@ export default function ChatbotSettingsPage() {
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
   const [newQuickReply, setNewQuickReply] = React.useState('');
+  const iconFileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [statusMessage, setStatusMessage] = React.useState<{
     type: 'success' | 'error';
     text: string;
@@ -193,7 +198,40 @@ export default function ChatbotSettingsPage() {
     }));
   };
 
+  const handleIconUpload = (file: File) => {
+    if (!file) return;
+    if (file.size > 1024 * 1024) {
+      setStatusMessage({
+        type: 'error',
+        text: 'Icon file must be under 1MB (SVG or transparent PNG recommended).',
+      });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const result = e.target?.result as string;
+      if (result) {
+        setConfig((prev) => ({
+          ...prev,
+          launcherIcon: 'custom',
+          customIconUrl: result,
+        }));
+        setStatusMessage({
+          type: 'success',
+          text: `Loaded custom icon (${file.name}). Click Save & Publish to apply live.`,
+        });
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const renderLauncherIcon = () => {
+    if (config.launcherIcon === 'custom' && config.customIconUrl) {
+      return (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={config.customIconUrl} alt={config.botName} className="h-5 w-5 object-contain" />
+      );
+    }
     const IconComp =
       ICON_OPTIONS.find((opt) => opt.id === config.launcherIcon)?.icon || MessageSquare;
     return <IconComp className="h-5 w-5 text-white" />;
@@ -209,32 +247,20 @@ export default function ChatbotSettingsPage() {
         title="Site Chatbot Settings"
         description="Configure the on-site assistant that answers visitor questions using your live Services, Portfolio, FAQs, Contact info, and Custom Q&As—with zero external AI calls."
         actions={
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setConfig(DEFAULT_CONFIG)}
-              className="gap-1.5 rounded-xl"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reset Defaults</span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleSave}
-              disabled={saving}
-              className="gap-1.5 rounded-xl bg-primary text-primary-foreground"
-            >
-              {saving ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Save className="h-3.5 w-3.5" />
-              )}
-              <span>{saving ? 'Saving...' : 'Save & Publish'}</span>
-            </Button>
-          </div>
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleSave}
+            disabled={saving}
+            className="gap-1.5 rounded-xl bg-primary text-primary-foreground"
+          >
+            {saving ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Save className="h-3.5 w-3.5" />
+            )}
+            <span>{saving ? 'Saving...' : 'Save & Publish'}</span>
+          </Button>
         }
       />
 
@@ -386,7 +412,7 @@ export default function ChatbotSettingsPage() {
 
             <div className="space-y-2">
               <label className="text-xs font-medium text-muted-foreground block">Launcher Icon</label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 {ICON_OPTIONS.map((opt) => {
                   const IconComp = opt.icon;
                   const active = config.launcherIcon === opt.id;
@@ -402,11 +428,49 @@ export default function ChatbotSettingsPage() {
                       }`}
                     >
                       <IconComp className="h-4 w-4 shrink-0" />
-                      <span>{opt.label}</span>
+                      <span className="truncate">{opt.label}</span>
                     </button>
                   );
                 })}
               </div>
+
+              {config.launcherIcon === 'custom' && (
+                <div className="mt-3 rounded-xl border border-dashed border-border p-4 space-y-3 bg-muted/20">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={iconFileInputRef}
+                      type="file"
+                      accept="image/svg+xml,image/png,image/webp"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleIconUpload(f);
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => iconFileInputRef.current?.click()}
+                      className="rounded-xl gap-1.5"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>Upload SVG / PNG</span>
+                    </Button>
+                    <span className="text-[11px] text-muted-foreground">
+                      Max 1MB (SVG or transparent PNG recommended)
+                    </span>
+                  </div>
+                  <Input
+                    value={config.customIconUrl || ''}
+                    onChange={(e) =>
+                      setConfig((prev) => ({ ...prev, customIconUrl: e.target.value || null }))
+                    }
+                    placeholder="Or paste custom icon URL (https://... or /icons/...)"
+                    className="text-xs rounded-xl font-mono"
+                  />
+                </div>
+              )}
             </div>
 
             <label className="flex items-center justify-between rounded-xl border border-border p-3.5 cursor-pointer">
