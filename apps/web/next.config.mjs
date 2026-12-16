@@ -135,6 +135,16 @@ const nextConfig = {
         destination: '/portfolio',
         permanent: true,
       },
+      {
+        source: '/solutions',
+        destination: '/services',
+        permanent: true,
+      },
+      {
+        source: '/solutions/:path*',
+        destination: '/services',
+        permanent: true,
+      },
     ];
   },
 };

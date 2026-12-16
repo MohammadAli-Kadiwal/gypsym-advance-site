@@ -4707,8 +4707,38 @@ export class CmsService implements OnModuleInit {
       footerSetting = await this.seedInitialFooterConfig();
     } else {
       const fsVal = footerSetting as any;
+      let needsDbUpdate = false;
+
       if (!fsVal?.keywords || !Array.isArray(fsVal.keywords?.items) || fsVal.keywords.items.length < 14) {
         fsVal.keywords = this.getDefaultKeywords();
+        needsDbUpdate = true;
+      } else {
+        fsVal.keywords.items = fsVal.keywords.items.map((kw: any) => {
+          if (kw?.url === '/solutions' || (typeof kw?.url === 'string' && kw.url.startsWith('/solutions/'))) {
+            needsDbUpdate = true;
+            return { ...kw, url: '/services' };
+          }
+          return kw;
+        });
+      }
+
+      if (Array.isArray(fsVal?.regions)) {
+        fsVal.regions = fsVal.regions.map((region: any) => {
+          if (!Array.isArray(region?.links)) return region;
+          return {
+            ...region,
+            links: region.links.map((lnk: any) => {
+              if (lnk?.url === '/solutions' || (typeof lnk?.url === 'string' && lnk.url.startsWith('/solutions/'))) {
+                needsDbUpdate = true;
+                return { ...lnk, url: '/services' };
+              }
+              return lnk;
+            }),
+          };
+        });
+      }
+
+      if (needsDbUpdate) {
         await this.prisma.siteSetting.update({
           where: { key: 'footer_config' },
           data: { value: fsVal },
@@ -4719,6 +4749,29 @@ export class CmsService implements OnModuleInit {
 
     if (!navigation || !navigation.items || navigation.items.length === 0 || !navigation.items.some((i: any) => i.children && i.children.length > 0)) {
       navigation = await this.seedInitialFooterNavigation();
+    } else {
+      // Auto-heal any legacy /solutions links in footer navigation items
+      const staleIds: string[] = [];
+      for (const item of navigation.items as any[]) {
+        if (item?.url === '/solutions' || (typeof item?.url === 'string' && item.url.startsWith('/solutions/'))) {
+          item.url = '/services';
+          if (item.id) staleIds.push(item.id);
+        }
+        if (Array.isArray(item?.children)) {
+          for (const child of item.children) {
+            if (child?.url === '/solutions' || (typeof child?.url === 'string' && child.url.startsWith('/solutions/'))) {
+              child.url = '/services';
+              if (child.id) staleIds.push(child.id);
+            }
+          }
+        }
+      }
+      if (staleIds.length > 0) {
+        await this.prisma.navigationItem.updateMany({
+          where: { id: { in: staleIds } },
+          data: { url: '/services' },
+        });
+      }
     }
 
     const result = {
@@ -4784,6 +4837,7 @@ export class CmsService implements OnModuleInit {
       });
     }
 
+    this.cache.delete('cms:footer_data');
     return this.getFooterData();
   }
 
@@ -4826,7 +4880,7 @@ export class CmsService implements OnModuleInit {
           isActive: true,
           links: [
             { id: 'l-us-1', label: 'Enterprise Architects & Tech Leads', url: '/services', isExternal: false, isActive: true, displayOrder: 1 },
-            { id: 'l-us-2', label: 'Cloud Migration & Core Engineering', url: '/solutions', isExternal: false, isActive: true, displayOrder: 2 },
+            { id: 'l-us-2', label: 'Cloud Migration & Core Engineering', url: '/services', isExternal: false, isActive: true, displayOrder: 2 },
             { id: 'l-us-3', label: 'Delaware Corporate Advisory', url: '/about', isExternal: false, isActive: true, displayOrder: 3 },
             { id: 'l-us-4', label: 'High-Volume Storefront Audits', url: '/portfolio', isExternal: false, isActive: true, displayOrder: 4 },
           ],
@@ -4852,7 +4906,7 @@ export class CmsService implements OnModuleInit {
           displayOrder: 3,
           isActive: true,
           links: [
-            { id: 'l-au-1', label: 'Sovereign Cloud & AI Architecture', url: '/solutions', isExternal: false, isActive: true, displayOrder: 1 },
+            { id: 'l-au-1', label: 'Sovereign Cloud & AI Architecture', url: '/services', isExternal: false, isActive: true, displayOrder: 1 },
             { id: 'l-au-2', label: 'Sydney Delivery & Client Advisory', url: '/contact', isExternal: false, isActive: true, displayOrder: 2 },
             { id: 'l-au-3', label: 'Sub-Second Mobile Acceleration', url: '/services', isExternal: false, isActive: true, displayOrder: 3 },
           ],
@@ -4867,7 +4921,7 @@ export class CmsService implements OnModuleInit {
           links: [
             { id: 'l-de-1', label: 'Industrial & D2C Commerce Systems', url: '/portfolio', isExternal: false, isActive: true, displayOrder: 1 },
             { id: 'l-de-2', label: 'GDPR & Data Sovereignty Audits', url: '/trust/certifications', isExternal: false, isActive: true, displayOrder: 2 },
-            { id: 'l-de-3', label: 'Automated Catalog Synchronization', url: '/solutions', isExternal: false, isActive: true, displayOrder: 3 },
+            { id: 'l-de-3', label: 'Automated Catalog Synchronization', url: '/services', isExternal: false, isActive: true, displayOrder: 3 },
           ],
         },
       ],
@@ -4951,21 +5005,21 @@ export class CmsService implements OnModuleInit {
         { id: 'kw-1', label: 'Shopify Plus Flagship Development', url: '/services', displayOrder: 1, isActive: true },
         { id: 'kw-2', label: 'Headless Commerce & Hydrogen', url: '/services', displayOrder: 2, isActive: true },
         { id: 'kw-3', label: 'Checkout Extensibility', url: '/services', displayOrder: 3, isActive: true },
-        { id: 'kw-4', label: 'ERP & NetSuite Integration', url: '/solutions', displayOrder: 4, isActive: true },
+        { id: 'kw-4', label: 'ERP & NetSuite Integration', url: '/services', displayOrder: 4, isActive: true },
         { id: 'kw-5', label: 'Next.js High-Performance Frontend', url: '/services', displayOrder: 5, isActive: true },
         { id: 'kw-6', label: 'Sub-Second Core Web Vitals', url: '/services', displayOrder: 6, isActive: true },
         { id: 'kw-7', label: 'Zero-Downtime Data Migration', url: '/services', displayOrder: 7, isActive: true },
         { id: 'kw-8', label: 'Custom Shopify App Engineering', url: '/services', displayOrder: 8, isActive: true },
-        { id: 'kw-9', label: 'B2B Wholesale & Multi-Currency', url: '/solutions', displayOrder: 9, isActive: true },
-        { id: 'kw-10', label: 'Conversion Rate Optimization (CRO)', url: '/solutions', displayOrder: 10, isActive: true },
-        { id: 'kw-11', label: 'Algolia & AI Enterprise Search', url: '/solutions', displayOrder: 11, isActive: true },
-        { id: 'kw-12', label: 'Omnichannel Retail Architecture', url: '/solutions', displayOrder: 12, isActive: true },
+        { id: 'kw-9', label: 'B2B Wholesale & Multi-Currency', url: '/services', displayOrder: 9, isActive: true },
+        { id: 'kw-10', label: 'Conversion Rate Optimization (CRO)', url: '/services', displayOrder: 10, isActive: true },
+        { id: 'kw-11', label: 'Algolia & AI Enterprise Search', url: '/services', displayOrder: 11, isActive: true },
+        { id: 'kw-12', label: 'Omnichannel Retail Architecture', url: '/services', displayOrder: 12, isActive: true },
         { id: 'kw-13', label: 'Klaviyo & Retention Pipelines', url: '/services', displayOrder: 13, isActive: true },
-        { id: 'kw-14', label: 'POS Terminal Synchronization', url: '/solutions', displayOrder: 14, isActive: true },
+        { id: 'kw-14', label: 'POS Terminal Synchronization', url: '/services', displayOrder: 14, isActive: true },
         { id: 'kw-15', label: 'ISO 27001 & SOC 2 Compliance', url: '/trust/certifications', displayOrder: 15, isActive: true },
         { id: 'kw-16', label: 'Liquid OS 2.0 Architecture', url: '/services', displayOrder: 16, isActive: true },
         { id: 'kw-17', label: 'Sanity CMS & Headless Content', url: '/services', displayOrder: 17, isActive: true },
-        { id: 'kw-18', label: 'Global Edge CDN Delivery', url: '/solutions', displayOrder: 18, isActive: true },
+        { id: 'kw-18', label: 'Global Edge CDN Delivery', url: '/services', displayOrder: 18, isActive: true },
       ],
     };
   }

@@ -4,14 +4,17 @@ import './globals.css';
 import { AuthProvider } from '@/lib/auth-context';
 import { BrandingProvider } from '@/lib/branding-context';
 
+const adminBasePath =
+  process.env.NEXT_PUBLIC_BASE_PATH ?? (process.env.NODE_ENV === 'production' ? '/admin' : '');
+
 export const metadata: Metadata = {
   title: 'Gypsym Technology Workstation | Enterprise CMS & IAM',
   description:
     'Mission-critical operational workstation for Gypsym Technology platform operators, architects, and editorial leads.',
   icons: {
-    icon: '/favicon.ico',
-    shortcut: '/favicon.ico',
-    apple: '/favicon.ico',
+    icon: `${adminBasePath}/favicon.ico`,
+    shortcut: `${adminBasePath}/favicon.ico`,
+    apple: `${adminBasePath}/favicon.ico`,
   },
 };
 
@@ -23,9 +26,6 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full" suppressHydrationWarning>
       <head>
-        <link rel="icon" href="/favicon.ico" />
-        <link rel="shortcut icon" href="/favicon.ico" />
-        <link rel="apple-touch-icon" href="/favicon.ico" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

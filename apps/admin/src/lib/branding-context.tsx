@@ -1,7 +1,12 @@
 'use client';
 
 import * as React from 'react';
+import { usePathname } from 'next/navigation';
 import { settingsService } from '@/services/settings.service';
+
+const ADMIN_BASE_PATH =
+  process.env.NEXT_PUBLIC_BASE_PATH ?? (process.env.NODE_ENV === 'production' ? '/admin' : '');
+const ADMIN_DEFAULT_FAVICON = `${ADMIN_BASE_PATH}/favicon.ico`;
 
 export interface BrandTokens {
   companyName: string;
@@ -24,7 +29,7 @@ export const DEFAULT_BRAND_TOKENS: BrandTokens = {
   defaultTheme: 'light',
   logoLight: null,
   logoDark: null,
-  favicon: '/favicon.ico',
+  favicon: ADMIN_DEFAULT_FAVICON,
   primaryColorHsl: '217 91% 54%',
   secondaryColorHsl: '48 14% 91%',
   accentColorHsl: '217 91% 54%',
@@ -120,7 +125,10 @@ export function sanitizeBrandTokens(raw?: any): BrandTokens {
     defaultTheme: raw.defaultTheme === 'dark' || raw.defaultTheme === 'light' || raw.defaultTheme === 'system' ? raw.defaultTheme : 'light',
     logoLight: raw.logoLight || raw.logoLightUrl || null,
     logoDark: raw.logoDark || raw.logoDarkUrl || null,
-    favicon: raw.favicon || raw.faviconUrl || DEFAULT_BRAND_TOKENS.favicon,
+    favicon:
+      (raw.favicon || raw.faviconUrl) && (raw.favicon || raw.faviconUrl) !== '/favicon.ico'
+        ? raw.favicon || raw.faviconUrl
+        : DEFAULT_BRAND_TOKENS.favicon,
     primaryColorHsl: primary,
     secondaryColorHsl: secondary,
     accentColorHsl: accent,
@@ -147,6 +155,7 @@ const BrandingContext = React.createContext<BrandingContextValue>({
 
 export function BrandingProvider({ children }: { children: React.ReactNode }) {
   const [tokens, setTokens] = React.useState<BrandTokens>(DEFAULT_BRAND_TOKENS);
+  const pathname = usePathname();
 
   const loadFromApiOrStorage = React.useCallback(async () => {
     try {
@@ -223,13 +232,20 @@ export function BrandingProvider({ children }: { children: React.ReactNode }) {
     };
   }, [loadFromApiOrStorage]);
 
-  // Favicon dynamic injection
+  // Favicon dynamic injection (re-applied on route changes so Next.js head reconciliation never reverts it)
   React.useEffect(() => {
-    if (tokens.favicon && typeof window !== 'undefined') {
-      const bustUrl = tokens.favicon.startsWith('data:')
-        ? tokens.favicon
-        : `${tokens.favicon}${tokens.favicon.includes('?') ? '&' : '?'}t=${Date.now()}`;
-      const existingLinks = Array.from(document.querySelectorAll<HTMLLinkElement>("link[rel*='icon']"));
+    if (!tokens.favicon || typeof window === 'undefined') return;
+
+    const resolvedFavicon =
+      tokens.favicon === '/favicon.ico' ? ADMIN_DEFAULT_FAVICON : tokens.favicon;
+
+    const applyFavicon = () => {
+      const bustUrl = resolvedFavicon.startsWith('data:')
+        ? resolvedFavicon
+        : `${resolvedFavicon}${resolvedFavicon.includes('?') ? '&' : '?'}t=${Date.now()}`;
+      const existingLinks = Array.from(
+        document.querySelectorAll<HTMLLinkElement>("link[rel*='icon']")
+      );
       const targets = existingLinks.length > 0 ? existingLinks : [];
       if (targets.length === 0) {
         const iconLink = document.createElement('link');
@@ -239,14 +255,18 @@ export function BrandingProvider({ children }: { children: React.ReactNode }) {
       }
       for (const link of targets) {
         link.href = bustUrl;
-        if (tokens.favicon.includes('svg') || tokens.favicon.startsWith('data:image/svg')) {
+        if (resolvedFavicon.includes('svg') || resolvedFavicon.startsWith('data:image/svg')) {
           link.type = 'image/svg+xml';
         } else {
           link.removeAttribute('type');
         }
       }
-    }
-  }, [tokens.favicon]);
+    };
+
+    applyFavicon();
+    const rafId = window.requestAnimationFrame(applyFavicon);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [tokens.favicon, pathname]);
 
   const getLogoForTheme = React.useCallback(
     (currentTheme?: string) => {
