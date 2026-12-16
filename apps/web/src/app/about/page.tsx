@@ -39,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
         'Engineering high-growth Shopify Plus storefronts, custom themes, sub-second speed optimization, and 24/7 proactive retainers.',
       images: seo?.ogImageUrl ? [{ url: seo.ogImageUrl }] : undefined,
     },
-    robots: seo?.noIndex ? { index: false, follow: false } : undefined,
+    robots: seo?.noIndex ? { index: false, follow: false } : { index: true, follow: true },
   };
 }
 

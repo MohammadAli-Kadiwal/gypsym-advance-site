@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -548,9 +549,9 @@ export default function ContactSubmissionsPage() {
       />
 
       {/* ── Centered Responsive Detail Modal Popup ──────────────────────────── */}
-      {selectedSubmission && (
+      {selectedSubmission && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+          className="fixed inset-0 !mt-0 z-[100] flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
           onClick={() => setSelectedSubmission(null)}
         >
           <div
@@ -773,7 +774,8 @@ export default function ContactSubmissionsPage() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ── 1-Click Executive PDF Briefing Dossier Modal ──────────── */}

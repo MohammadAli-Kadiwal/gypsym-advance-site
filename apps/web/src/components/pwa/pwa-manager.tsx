@@ -12,8 +12,31 @@ interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
 }
 
-export function PwaManager() {
+export function PwaManager({
+  faviconUrl,
+  appName = 'Gypsym',
+}: {
+  faviconUrl?: string;
+  appName?: string;
+} = {}) {
   const [waitingWorker, setWaitingWorker] = React.useState<ServiceWorker | null>(null);
+  const [resolvedFavicon, setResolvedFavicon] = React.useState<string>(
+    faviconUrl || '/favicon.ico'
+  );
+  const [faviconError, setFaviconError] = React.useState(false);
+
+  React.useEffect(() => {
+    if (faviconUrl) {
+      setResolvedFavicon(faviconUrl);
+      setFaviconError(false);
+    } else if (typeof document !== 'undefined') {
+      const link = document.querySelector("link[rel*='icon']") as HTMLLinkElement | null;
+      if (link?.href) {
+        setResolvedFavicon(link.href);
+        setFaviconError(false);
+      }
+    }
+  }, [faviconUrl]);
   const [showUpdateBanner, setShowUpdateBanner] = React.useState(false);
   const [isUpdating, setIsUpdating] = React.useState(false);
 
@@ -284,8 +307,20 @@ export function PwaManager() {
           className="fixed bottom-4 right-4 z-[9995] max-w-sm rounded-2xl border border-neutral-800 bg-neutral-950/95 p-4 text-white shadow-2xl backdrop-blur-md"
         >
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#98c22a]/15 text-[#98c22a]">
-              <RefreshCw className={`h-4 w-4 ${isUpdating ? 'animate-spin' : ''}`} />
+            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-900 border border-neutral-800 p-1.5 overflow-hidden">
+              {!isUpdating && resolvedFavicon && !faviconError ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={resolvedFavicon}
+                  alt={appName}
+                  width={24}
+                  height={24}
+                  onError={() => setFaviconError(true)}
+                  className="h-full w-full rounded-md object-contain"
+                />
+              ) : (
+                <RefreshCw className={`h-4 w-4 text-[#98c22a] ${isUpdating ? 'animate-spin' : ''}`} />
+              )}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-white">
@@ -328,16 +363,17 @@ export function PwaManager() {
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-900 p-1 shadow-xs overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/icons/icon-192x192.png"
-                alt="Gypsym"
+                src={!faviconError && resolvedFavicon ? resolvedFavicon : '/icons/icon-192x192.png'}
+                alt={appName}
                 width={36}
                 height={36}
+                onError={() => setFaviconError(true)}
                 className="h-full w-full rounded-lg object-contain"
               />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold text-neutral-900">
-                Install Gypsym App
+                Install {appName} App
               </p>
               <p className="mt-0.5 text-[11px] text-neutral-600">
                 Fast access &amp; offline support from your home screen.

@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: DynamicPageProps): Promise<Me
       description: seo?.ogDescription || seo?.metaDescription || page.description || undefined,
       images: seo?.ogImageUrl ? [{ url: seo.ogImageUrl }] : undefined,
     },
-    robots: seo?.noIndex ? { index: false, follow: false } : undefined,
+    robots: seo?.noIndex ? { index: false, follow: false } : { index: true, follow: true },
   };
 }
 

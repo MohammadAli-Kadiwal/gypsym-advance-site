@@ -217,6 +217,19 @@ function SeoManagementContent() {
     try {
       setSavingGlobal(true);
       await seoService.updateGlobal(globalSettings);
+      if (globalSettings.favicon) {
+        try {
+          const cached = localStorage.getItem('gypsym_branding_settings');
+          const parsed = cached ? JSON.parse(cached) : {};
+          localStorage.setItem(
+            'gypsym_branding_settings',
+            JSON.stringify({ ...parsed, faviconUrl: globalSettings.favicon })
+          );
+        } catch {
+          // Ignore storage error
+        }
+      }
+      window.dispatchEvent(new Event('gypsym_branding_updated'));
       notify.success({ title: 'Global SEO saved', description: 'Settings successfully updated across the site.' });
       loadDashboard();
     } catch (err) {

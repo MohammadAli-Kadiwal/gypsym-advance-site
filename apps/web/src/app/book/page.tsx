@@ -38,7 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
       url: canonicalUrl,
       images: seo?.ogImageUrl ? [{ url: seo.ogImageUrl }] : undefined,
     },
-    robots: seo?.noIndex ? { index: false, follow: false } : undefined,
+    robots: seo?.noIndex ? { index: false, follow: false } : { index: true, follow: true },
   };
 }
 

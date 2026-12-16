@@ -1,13 +1,13 @@
 import * as React from 'react';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { unstable_noStore as noStore } from 'next/cache';
 import { getPageBySlug, getContactSettings } from '@/lib/api';
 import { SectionRenderer } from '@/components/cms/section-renderer';
 import { stripInlineMediaFromSections } from '@/lib/strip-inline-media';
 import { JsonLd, buildOrganizationSchema } from '@/components/seo/json-ld';
 import { getSiteUrl, resolveSiteUrl } from '@/lib/site-url';
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const [page, siteUrl] = await Promise.all([
@@ -41,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description: seo?.ogDescription || seo?.metaDescription || page.description || undefined,
       images: [seo?.ogImageUrl || `${canonicalUrl.replace(/\/+$/, '')}/og-default.png`],
     },
-    robots: seo?.noIndex ? { index: false, follow: false } : undefined,
+    robots: seo?.noIndex ? { index: false, follow: false } : { index: true, follow: true },
   };
 }
 
@@ -52,7 +52,20 @@ export default async function HomePage() {
   ]);
 
   if (!page) {
-    notFound();
+    // Never emit 404 / noindex on the root homepage or cache an empty state
+    noStore();
+    return (
+      <div className="w-full min-h-[70vh] flex items-center justify-center px-6 py-24 text-center">
+        <div className="max-w-xl space-y-4">
+          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight">
+            Gypsym Technology
+          </h1>
+          <p className="text-sm sm:text-base text-muted-foreground">
+            Enterprise Shopify Plus &amp; Digital Architecture Studio.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   const siteUrl = getSiteUrl();

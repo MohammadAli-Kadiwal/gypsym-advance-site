@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: 'Gypsym Technology',
       type: 'website',
     },
-    robots: seo?.noIndex ? { index: false, follow: false } : undefined,
+    robots: seo?.noIndex ? { index: false, follow: false } : { index: true, follow: true },
   };
 }
 

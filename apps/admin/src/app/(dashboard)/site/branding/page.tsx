@@ -123,6 +123,7 @@ export default function BrandingStudioPage() {
         }),
       });
 
+      window.dispatchEvent(new Event('gypsym_branding_updated'));
       notify.success('Branding and visual identity synchronized with backend database.');
     } catch {
       notify.error('Unable to save branding settings to backend.');

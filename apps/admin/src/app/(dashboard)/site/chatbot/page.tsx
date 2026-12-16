@@ -58,6 +58,9 @@ interface ChatbotConfig {
   includePortfolio: boolean;
   includeFaqs: boolean;
   includeContact: boolean;
+  includeBlogs: boolean;
+  includePages: boolean;
+  enableLeadCapture: boolean;
   quickReplies: string[];
   customQas: CustomQaItem[];
 }
@@ -80,6 +83,9 @@ const DEFAULT_CONFIG: ChatbotConfig = {
   includePortfolio: true,
   includeFaqs: true,
   includeContact: true,
+  includeBlogs: true,
+  includePages: true,
+  enableLeadCapture: true,
   quickReplies: [
     'What services do you offer?',
     'How much do projects cost?',
@@ -106,6 +112,9 @@ export default function ChatbotSettingsPage() {
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
   const [newQuickReply, setNewQuickReply] = React.useState('');
+  const [logs, setLogs] = React.useState<
+    Array<{ id: string; question: string; matchedSource: string; isFallback: boolean; createdAt: string }>
+  >([]);
   const iconFileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [statusMessage, setStatusMessage] = React.useState<{
     type: 'success' | 'error';
@@ -124,6 +133,14 @@ export default function ChatbotSettingsPage() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
+
+    settingsService
+      .getChatbotLogs()
+      .then((res: any) => {
+        const list = res?.data || res;
+        if (Array.isArray(list)) setLogs(list);
+      })
+      .catch(() => {});
   }, []);
 
   const handleSave = async () => {
@@ -503,6 +520,9 @@ export default function ChatbotSettingsPage() {
                 { key: 'includePortfolio' as const, label: 'Portfolio & Case Studies' },
                 { key: 'includeFaqs' as const, label: 'Service FAQs' },
                 { key: 'includeContact' as const, label: 'Contact & Booking Info' },
+                { key: 'includeBlogs' as const, label: 'Blog Articles' },
+                { key: 'includePages' as const, label: 'Custom CMS Pages' },
+                { key: 'enableLeadCapture' as const, label: 'In-Chat Lead Capture Form' },
               ].map((src) => (
                 <label
                   key={src.key}
@@ -642,6 +662,92 @@ export default function ChatbotSettingsPage() {
                         className="text-xs rounded-xl font-mono"
                       />
                     </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          {/* Visitor Questions & Unanswered Queries Log */}
+          <Card className="p-6 rounded-2xl border-border bg-card shadow-xs space-y-4">
+            <CardHeader className="p-0 border-b border-border pb-4 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-sm font-bold text-foreground">
+                  Visitor Questions Log ({logs.length})
+                </CardTitle>
+                <CardDescription className="text-xs text-muted-foreground mt-0.5">
+                  Recent visitor questions—convert unanswered ones directly into Custom Q&amp;As.
+                </CardDescription>
+              </div>
+              {logs.length > 0 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    await settingsService.clearChatbotLogs().catch(() => {});
+                    setLogs([]);
+                  }}
+                  className="rounded-xl text-xs"
+                >
+                  Clear Logs
+                </Button>
+              )}
+            </CardHeader>
+
+            {logs.length === 0 ? (
+              <p className="text-xs text-muted-foreground italic">
+                No visitor questions logged yet.
+              </p>
+            ) : (
+              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                {logs.slice(0, 30).map((log) => (
+                  <div
+                    key={log.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-border p-3 text-xs bg-muted/15"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="font-medium text-foreground truncate">{log.question}</p>
+                      <div className="flex items-center gap-2 text-[10px] font-mono text-muted-foreground">
+                        <span
+                          className={
+                            log.isFallback ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-emerald-600 dark:text-emerald-400'
+                          }
+                        >
+                          {log.isFallback ? 'Unanswered (Fallback)' : `Matched: ${log.matchedSource}`}
+                        </span>
+                        <span>•</span>
+                        <span>{new Date(log.createdAt).toLocaleString()}</span>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setConfig((prev) => ({
+                          ...prev,
+                          customQas: [
+                            ...prev.customQas,
+                            {
+                              id: `qa-${Date.now()}`,
+                              question: log.question,
+                              keywords: log.question
+                                .toLowerCase()
+                                .split(/\s+/)
+                                .filter((w) => w.length > 3)
+                                .slice(0, 5),
+                              answer: '',
+                              linkLabel: '',
+                              linkUrl: '',
+                            },
+                          ],
+                        }));
+                      }}
+                      className="rounded-lg text-[11px] shrink-0"
+                    >
+                      Convert to Q&amp;A
+                    </Button>
                   </div>
                 ))}
               </div>

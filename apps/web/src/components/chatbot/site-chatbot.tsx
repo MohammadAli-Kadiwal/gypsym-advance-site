@@ -26,6 +26,7 @@ export interface SiteChatbotConfig {
   launcherIcon?: 'chat' | 'bot' | 'sparkles' | 'help' | 'custom';
   customIconUrl?: string | null;
   showPulse?: boolean;
+  enableLeadCapture?: boolean;
   quickReplies?: string[];
 }
 
@@ -35,6 +36,7 @@ interface ChatMessage {
   text: string;
   links?: Array<{ label: string; url: string }>;
   isTyping?: boolean;
+  offerLeadCapture?: boolean;
 }
 
 export function SiteChatbot({
@@ -49,6 +51,12 @@ export function SiteChatbot({
   const [open, setOpen] = React.useState(false);
   const [input, setInput] = React.useState('');
   const [loading, setLoading] = React.useState(false);
+  const [showLeadForm, setShowLeadForm] = React.useState(false);
+  const [leadName, setLeadName] = React.useState('');
+  const [leadEmail, setLeadEmail] = React.useState('');
+  const [leadMessage, setLeadMessage] = React.useState('');
+  const [leadSubmitting, setLeadSubmitting] = React.useState(false);
+  const [leadSubmitted, setLeadSubmitted] = React.useState(false);
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
   const typingTimerRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -121,7 +129,8 @@ export function SiteChatbot({
 
   const streamBotReply = (
     fullText: string,
-    links: Array<{ label: string; url: string }>
+    links: Array<{ label: string; url: string }>,
+    offerLeadCapture = false
   ) => {
     if (typingTimerRef.current) clearInterval(typingTimerRef.current);
     const msgId = `b-${Date.now()}`;
@@ -130,7 +139,7 @@ export function SiteChatbot({
 
     setMessages((prev) => [
       ...prev,
-      { id: msgId, role: 'bot', text: '', links: [], isTyping: true },
+      { id: msgId, role: 'bot', text: '', links: [], isTyping: true, offerLeadCapture: false },
     ]);
 
     typingTimerRef.current = setInterval(() => {
@@ -146,6 +155,7 @@ export function SiteChatbot({
                 text: slice,
                 links: done ? links : [],
                 isTyping: !done,
+                offerLeadCapture: done ? offerLeadCapture : false,
               }
             : m
         )
@@ -196,7 +206,15 @@ export function SiteChatbot({
             "I couldn't find an exact match. Please explore our services or contact us directly.";
 
       const links = Array.isArray(data?.links) ? data.links : [];
-      streamBotReply(answerText, links);
+      const isFallback = data?.matchedSource === 'fallback';
+      if (isFallback && !leadMessage) {
+        setLeadMessage(text);
+      }
+      streamBotReply(
+        answerText,
+        links,
+        Boolean(isFallback && config.enableLeadCapture !== false)
+      );
     } catch {
       streamBotReply(
         config.fallbackMessage ||
@@ -204,8 +222,53 @@ export function SiteChatbot({
         [
           { label: 'Explore Services', url: '/services' },
           { label: 'Contact Us', url: '/contact' },
-        ]
+        ],
+        Boolean(config.enableLeadCapture !== false)
       );
+    }
+  };
+
+  const handleLeadSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!leadName.trim() || !leadEmail.trim() || leadSubmitting) return;
+    setLeadSubmitting(true);
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/inquiries`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: leadName.trim(),
+          businessEmail: leadEmail.trim(),
+          serviceCategory: 'Site Chatbot',
+          projectDescription: leadMessage.trim() || 'Inquiry submitted via Site Chatbot',
+        }),
+      });
+      if (!res.ok) throw new Error('Failed to submit');
+      setLeadSubmitted(true);
+      setShowLeadForm(false);
+      setLeadName('');
+      setLeadEmail('');
+      setLeadMessage('');
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `b-lead-${Date.now()}`,
+          role: 'bot',
+          text: 'Thank you! Your message has been sent to our engineering team. We will get back to you shortly.',
+        },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `b-lead-err-${Date.now()}`,
+          role: 'bot',
+          text: 'Could not send directly right now. Please use our Contact page to reach us.',
+          links: [{ label: 'Open Contact Page', url: '/contact' }],
+        },
+      ]);
+    } finally {
+      setLeadSubmitting(false);
     }
   };
 
@@ -316,9 +379,9 @@ export function SiteChatbot({
                     )}
                   </div>
 
-                  {msg.links && msg.links.length > 0 && (
+                  {(msg.links && msg.links.length > 0) || msg.offerLeadCapture ? (
                     <div className="flex flex-wrap gap-1.5 pt-0.5 animate-in fade-in-0 duration-200">
-                      {msg.links.map((lnk, idx) => (
+                      {msg.links?.map((lnk, idx) => (
                         <Link
                           key={idx}
                           href={lnk.url}
@@ -329,8 +392,18 @@ export function SiteChatbot({
                           <ArrowUpRight className="h-3 w-3" />
                         </Link>
                       ))}
+                      {msg.offerLeadCapture && !leadSubmitted && (
+                        <button
+                          type="button"
+                          onClick={() => setShowLeadForm(true)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer shadow-2xs"
+                          style={{ backgroundColor: primaryColor }}
+                        >
+                          <span>Leave a message</span>
+                        </button>
+                      )}
                     </div>
-                  )}
+                  ) : null}
                 </div>
               </div>
             ))}
@@ -366,6 +439,58 @@ export function SiteChatbot({
                   </button>
                 ))}
               </div>
+            )}
+
+            {/* Inline Lead Capture Form */}
+            {showLeadForm && !leadSubmitted && (
+              <form
+                onSubmit={handleLeadSubmit}
+                className="ml-8 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3 space-y-2 shadow-sm animate-in fade-in-0 duration-200"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-neutral-900 dark:text-white">
+                    Send a message to our team
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowLeadForm(false)}
+                    className="text-[11px] text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  required
+                  value={leadName}
+                  onChange={(e) => setLeadName(e.target.value)}
+                  placeholder="Your name"
+                  className="w-full rounded-lg border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-2.5 py-1.5 text-xs focus:outline-none"
+                />
+                <input
+                  type="email"
+                  required
+                  value={leadEmail}
+                  onChange={(e) => setLeadEmail(e.target.value)}
+                  placeholder="Work email"
+                  className="w-full rounded-lg border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-2.5 py-1.5 text-xs focus:outline-none"
+                />
+                <textarea
+                  rows={2}
+                  value={leadMessage}
+                  onChange={(e) => setLeadMessage(e.target.value)}
+                  placeholder="How can we help?"
+                  className="w-full rounded-lg border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-2.5 py-1.5 text-xs focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={leadSubmitting}
+                  className="w-full rounded-xl py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  {leadSubmitting ? 'Sending...' : 'Send Message'}
+                </button>
+              </form>
             )}
           </div>
 

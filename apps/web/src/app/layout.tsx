@@ -74,6 +74,12 @@ const SiteChatbot = dynamic(
   { ssr: false }
 );
 
+const CookieConsentBanner = dynamic(
+  () =>
+    import('@/components/cookie-consent-banner').then((mod) => mod.CookieConsentBanner),
+  { ssr: false }
+);
+
 import { DynamicBrandStyleTag } from '@/components/branding-provider';
 import { SmoothScrollProvider } from '@/components/smooth-scroll-provider';
 import { RouteProgressBar } from '@/components/motion';
@@ -285,7 +291,8 @@ export default async function RootLayout({
               hasFloatingButton={Boolean(floatingButton?.enabled && floatingButton?.url)}
               floatingButtonPosition={floatingButton?.position}
             />
-            <PwaManager />
+            <CookieConsentBanner />
+            <PwaManager faviconUrl={rawFavicon} appName={companyName} />
             <WebVitalsReporter />
           </SmoothScrollProvider>
         </ThemeProvider>

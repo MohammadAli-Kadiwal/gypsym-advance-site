@@ -199,6 +199,7 @@ self.addEventListener('fetch', (event) => {
     (isSameOrigin &&
       (url.pathname.startsWith('/images/') ||
         url.pathname.startsWith('/uploads/') ||
+        url.pathname.startsWith('/cms-media/') ||
         url.pathname.startsWith('/_next/image'))) ||
     /\.(?:webp|avif|png|jpe?g|gif|svg|ico)$/i.test(url.pathname)
   ) {

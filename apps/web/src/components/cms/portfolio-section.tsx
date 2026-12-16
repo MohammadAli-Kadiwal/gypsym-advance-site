@@ -284,6 +284,10 @@ export function PortfolioSection({
 
   // Handle Category Filter Click
   const handleCategorySelect = (slug: string) => {
+    if (hasDraggedRef.current) {
+      hasDraggedRef.current = false;
+      return;
+    }
     setActiveCategoryState(slug);
     if (onCategoryChange) {
       onCategoryChange(slug);
@@ -300,9 +304,46 @@ export function PortfolioSection({
     }
   };
 
-  // ── Category Filter Horizontal Auto-Scroll ────────────────────────────────
+  // ── Category Filter Horizontal Auto-Scroll & Drag-to-Scroll ───────────────
   const categoryContainerRef = React.useRef<HTMLDivElement>(null);
   const isInitialMount = React.useRef(true);
+  const isDraggingRef = React.useRef(false);
+  const dragStartXRef = React.useRef(0);
+  const dragScrollLeftRef = React.useRef(0);
+  const hasDraggedRef = React.useRef(false);
+  const [isDragging, setIsDragging] = React.useState(false);
+
+  const handleCategoryMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = categoryContainerRef.current;
+    if (!el) return;
+    isDraggingRef.current = true;
+    hasDraggedRef.current = false;
+    dragStartXRef.current = e.pageX - el.offsetLeft;
+    dragScrollLeftRef.current = el.scrollLeft;
+    setIsDragging(true);
+  };
+
+  const handleCategoryMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isDraggingRef.current) return;
+    const el = categoryContainerRef.current;
+    if (!el) return;
+    const x = e.pageX - el.offsetLeft;
+    const delta = x - dragStartXRef.current;
+    if (Math.abs(delta) > 5) {
+      hasDraggedRef.current = true;
+    }
+    e.preventDefault();
+    el.scrollLeft = dragScrollLeftRef.current - delta * 1.25;
+  };
+
+  const stopCategoryDrag = () => {
+    if (!isDraggingRef.current) return;
+    isDraggingRef.current = false;
+    setIsDragging(false);
+    setTimeout(() => {
+      hasDraggedRef.current = false;
+    }, 50);
+  };
 
   React.useEffect(() => {
     if (isInitialMount.current) {
@@ -363,10 +404,18 @@ export function PortfolioSection({
           <div className="w-full pb-10 sm:pb-14">
             <div
               ref={categoryContainerRef}
-              className="flex items-center justify-start sm:justify-center gap-2 sm:gap-2.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-2 px-1 scroll-smooth touch-pan-x"
+              data-lenis-prevent="true"
+              onMouseDown={handleCategoryMouseDown}
+              onMouseMove={handleCategoryMouseMove}
+              onMouseUp={stopCategoryDrag}
+              onMouseLeave={stopCategoryDrag}
+              className={`w-full overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-2 px-1 touch-pan-x select-none ${
+                isDragging ? 'cursor-grabbing' : 'cursor-grab'
+              }`}
               role="tablist"
               aria-label="Filter portfolio by category"
             >
+              <div className="mx-auto flex w-max items-center gap-2 sm:gap-2.5">
               {/* Virtual 'All' Filter Pill */}
               <button
                 type="button"
@@ -432,6 +481,7 @@ export function PortfolioSection({
                   </button>
                 );
               })}
+              </div>
             </div>
           </div>
         )}

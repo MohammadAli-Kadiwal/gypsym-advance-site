@@ -211,22 +211,39 @@ export function BrandingProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
+    const handleBrandingUpdated = () => {
+      loadFromApiOrStorage();
+    };
+
     window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    window.addEventListener('gypsym_branding_updated', handleBrandingUpdated);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('gypsym_branding_updated', handleBrandingUpdated);
+    };
   }, [loadFromApiOrStorage]);
 
   // Favicon dynamic injection
   React.useEffect(() => {
     if (tokens.favicon && typeof window !== 'undefined') {
-      let link: HTMLLinkElement | null = document.querySelector("link[rel*='icon']");
-      if (!link) {
-        link = document.createElement('link');
-        link.rel = 'icon';
-        document.head.appendChild(link);
+      const bustUrl = tokens.favicon.startsWith('data:')
+        ? tokens.favicon
+        : `${tokens.favicon}${tokens.favicon.includes('?') ? '&' : '?'}t=${Date.now()}`;
+      const existingLinks = Array.from(document.querySelectorAll<HTMLLinkElement>("link[rel*='icon']"));
+      const targets = existingLinks.length > 0 ? existingLinks : [];
+      if (targets.length === 0) {
+        const iconLink = document.createElement('link');
+        iconLink.rel = 'icon';
+        document.head.appendChild(iconLink);
+        targets.push(iconLink);
       }
-      link.href = tokens.favicon;
-      if (tokens.favicon.includes('svg') || tokens.favicon.startsWith('data:image/svg')) {
-        link.type = 'image/svg+xml';
+      for (const link of targets) {
+        link.href = bustUrl;
+        if (tokens.favicon.includes('svg') || tokens.favicon.startsWith('data:image/svg')) {
+          link.type = 'image/svg+xml';
+        } else {
+          link.removeAttribute('type');
+        }
       }
     }
   }, [tokens.favicon]);

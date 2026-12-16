@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
 
   const seo = (post as any).seoMetadata;
   const customTitle = seo?.metaTitle;
-  const resolvedTitle = customTitle || `${post.title} | Gypsym Technology Architecture`;
+  const resolvedTitle = customTitle || post.title;
 
   return {
     title: { absolute: resolvedTitle },
@@ -52,9 +52,10 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
     alternates: {
       canonical: canonicalUrl,
     },
+    robots: seo?.noIndex ? { index: false, follow: false } : { index: true, follow: true },
     openGraph: {
       title: seo?.ogTitle || resolvedTitle,
-      description: post.excerpt,
+      description: seo?.metaDescription || post.excerpt,
       type: 'article',
       publishedTime: post.publishedAt,
       authors: [post.author?.name || 'Gypsym Technology'],
@@ -62,8 +63,8 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
     },
     twitter: {
       card: 'summary_large_image',
-      title: post.title,
-      description: post.excerpt,
+      title: seo?.metaTitle || post.title,
+      description: seo?.metaDescription || post.excerpt,
       images: post.coverImage ? [post.coverImage] : undefined,
     },
   };

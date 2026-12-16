@@ -8,7 +8,6 @@ import {
   Monitor,
   HardDrive,
   Download,
-  RefreshCw,
   CheckCircle2,
   AlertTriangle,
   XCircle,
@@ -16,6 +15,8 @@ import {
 } from 'lucide-react';
 import { fetchApi } from '@/lib/api-client';
 import { Badge } from '@/components/ui/badge';
+import { AdminContentContainer } from '@/components/layout/admin-page';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 
 type CwvStatus = 'good' | 'needs-improvement' | 'poor' | 'no-data';
 type MetricKey = 'LCP' | 'INP' | 'CLS' | 'FCP' | 'TTFB' | 'LOAD_TIME';
@@ -113,37 +114,66 @@ export default function PerformanceMonitoringPage() {
   const [loading, setLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState<string | null>(null);
 
-  const loadData = React.useCallback(async (selectedDays: number) => {
-    setLoading(true);
+  const loadData = React.useCallback(async (selectedDays: number, silent = false) => {
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const res = await fetchApi<{ data?: PerformanceSummary } & PerformanceSummary>(
-        `/analytics/performance?days=${selectedDays}`
+        `/analytics/performance?days=${selectedDays}&_t=${Date.now()}`
       );
       setData((res as any)?.data || res);
     } catch (err: any) {
-      setError(err?.message || 'Unable to load performance telemetry');
+      if (!silent) {
+        setError(err?.message || 'Unable to load performance telemetry');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   React.useEffect(() => {
-    loadData(days);
+    loadData(days, false);
+
+    // Real-time background polling every 10s when tab is active
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadData(days, true);
+      }
+    }, 10000);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        loadData(days, true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [days, loadData]);
+
+  useRealtimeEvent(['analytics', 'performance'], () => {
+    loadData(days, true);
+  });
 
   const metricKeys: MetricKey[] = ['LCP', 'INP', 'CLS', 'FCP', 'TTFB', 'LOAD_TIME'];
 
   return (
-    <div className="space-y-6">
+    <AdminContentContainer>
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <Activity className="h-5 w-5 text-primary" />
             <h1 className="text-2xl font-bold tracking-tight">
               Performance &amp; Core Web Vitals
             </h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              {loading ? 'Syncing...' : 'Live'}
+            </span>
           </div>
           <p className="text-sm text-muted-foreground mt-1">
             Real-user Google Core Web Vitals (75th percentile), PWA adoption, and Service Worker cache telemetry.
@@ -152,31 +182,26 @@ export default function PerformanceMonitoringPage() {
 
         <div className="flex items-center gap-2">
           <div className="inline-flex rounded-lg border border-border bg-card p-1">
-            {[7, 30, 90].map((d) => (
+            {[
+              { value: 1, label: '24h' },
+              { value: 7, label: '7d' },
+              { value: 30, label: '30d' },
+              { value: 90, label: '90d' },
+            ].map((opt) => (
               <button
-                key={d}
+                key={opt.value}
                 type="button"
-                onClick={() => setDays(d)}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                  days === d
+                onClick={() => setDays(opt.value)}
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                  days === opt.value
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                {d}d
+                {opt.label}
               </button>
             ))}
           </div>
-
-          <button
-            type="button"
-            onClick={() => loadData(days)}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
         </div>
       </div>
 
@@ -394,6 +419,6 @@ export default function PerformanceMonitoringPage() {
           </table>
         </div>
       </div>
-    </div>
+    </AdminContentContainer>
   );
 }

@@ -375,6 +375,18 @@ export class CmsController {
     return this.cmsService.askChatbot(body?.message || '');
   }
 
+  @Get('settings/chatbot/logs')
+  @UseGuards(AuthGuard)
+  async getChatbotLogs() {
+    return this.cmsService.getChatbotLogs();
+  }
+
+  @Delete('settings/chatbot/logs')
+  @UseGuards(AuthGuard)
+  async clearChatbotLogs() {
+    return this.cmsService.clearChatbotLogs();
+  }
+
   @Get('settings/seo')
   async getSeoSettings() {
     return this.cmsService.getSeoSettings();

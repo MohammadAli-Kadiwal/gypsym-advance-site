@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
         'Calculate projected annual revenue lift and conversion expansion from sub-50ms TTFB Next.js headless storefronts.',
       images: seo?.ogImageUrl ? [{ url: seo.ogImageUrl }] : undefined,
     },
-    robots: seo?.noIndex ? { index: false, follow: false } : undefined,
+    robots: seo?.noIndex ? { index: false, follow: false } : { index: true, follow: true },
   };
 }
 

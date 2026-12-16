@@ -54,7 +54,7 @@ export async function generateMetadata(): Promise<Metadata> {
         'Explore high-growth Shopify Plus stores, custom themes, and conversion-engineered D2C shopping experiences built by Gypsym Technology.',
       images: [seo?.ogImageUrl || `${siteUrl.replace(/\/+$/, '')}/og-default.png`],
     },
-    robots: seo?.noIndex ? { index: false, follow: false } : undefined,
+    robots: seo?.noIndex ? { index: false, follow: false } : { index: true, follow: true },
   };
 }
 

@@ -11,7 +11,7 @@ interface RedirectItem {
 // In-memory short cache for Edge middleware performance
 let cachedRedirects: RedirectItem[] = [];
 let lastFetched = 0;
-const CACHE_TTL_MS = 30000; // 30 seconds
+const CACHE_TTL_MS = 300000; // 5 minutes
 
 async function fetchActiveRedirects(apiUrl: string): Promise<RedirectItem[]> {
   const now = Date.now();
@@ -21,7 +21,7 @@ async function fetchActiveRedirects(apiUrl: string): Promise<RedirectItem[]> {
 
   try {
     const res = await fetch(`${apiUrl}/seo/public/redirects`, {
-      next: { revalidate: 30 },
+      next: { revalidate: 300 },
       signal: AbortSignal.timeout(1500),
     });
     if (res.ok) {

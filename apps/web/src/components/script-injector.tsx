@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Script from 'next/script';
+import { COOKIE_CONSENT_KEY, COOKIE_CONSENT_EVENT } from './cookie-consent-banner';
 
 export interface ScriptSettingsProps {
   googleAnalytics?: {
@@ -30,10 +31,25 @@ export function ScriptInjector({
   const fbPixelId = settings?.facebookPixel?.enabled ? settings.facebookPixel.pixelId?.trim() : '';
   const headerScripts = settings?.headerScripts?.trim();
   const footerScripts = settings?.footerScripts?.trim();
+  const [analyticsAllowed, setAnalyticsAllowed] = React.useState(false);
 
-  // Execute raw custom header and footer scripts safely in the DOM
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
+    const syncConsent = () => {
+      try {
+        setAnalyticsAllowed(localStorage.getItem(COOKIE_CONSENT_KEY) === 'accepted');
+      } catch {
+        setAnalyticsAllowed(false);
+      }
+    };
+    syncConsent();
+    window.addEventListener(COOKIE_CONSENT_EVENT, syncConsent);
+    return () => window.removeEventListener(COOKIE_CONSENT_EVENT, syncConsent);
+  }, []);
+
+  // Execute raw custom header and footer scripts safely in the DOM after consent
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || !analyticsAllowed) return;
 
     const cleanupNodes: Node[] = [];
 
@@ -93,7 +109,11 @@ export function ScriptInjector({
         }
       });
     };
-  }, [headerScripts, footerScripts]);
+  }, [headerScripts, footerScripts, analyticsAllowed]);
+
+  if (!analyticsAllowed) {
+    return null;
+  }
 
   return (
     <>

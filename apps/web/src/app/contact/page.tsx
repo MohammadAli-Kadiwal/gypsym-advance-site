@@ -31,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
         'Start a conversation with our Shopify Plus engineers. Fast response, zero obligation.',
       images: seo?.ogImageUrl ? [{ url: seo.ogImageUrl }] : undefined,
     },
-    robots: seo?.noIndex ? { index: false, follow: false } : undefined,
+    robots: seo?.noIndex ? { index: false, follow: false } : { index: true, follow: true },
   };
 }
 

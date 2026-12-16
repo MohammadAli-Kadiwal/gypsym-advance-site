@@ -111,7 +111,7 @@ export const getScriptSettings = cache(async (): Promise<any | null> => {
 export const getSeasonalEffectSettings = cache(async (): Promise<any | null> => {
   try {
     const res = await fetch(`${getBaseUrl()}/settings/seasonal-effects`, {
-      next: { tags: ['seasonal-effect'], revalidate: 10 },
+      next: { tags: ['seasonal-effect'], revalidate: 300 },
     });
     if (!res.ok) {
       return null;
@@ -129,7 +129,7 @@ export const getSeasonalEffectSettings = cache(async (): Promise<any | null> => 
 export const getFloatingButtonSettings = cache(async (): Promise<any | null> => {
   try {
     const res = await fetch(`${getBaseUrl()}/settings/floating-button`, {
-      next: { tags: ['floating-button'], revalidate: 10 },
+      next: { tags: ['floating-button'], revalidate: 300 },
     });
     if (!res.ok) {
       return null;
@@ -144,7 +144,7 @@ export const getFloatingButtonSettings = cache(async (): Promise<any | null> => 
 export const getChatbotSettings = cache(async (): Promise<any | null> => {
   try {
     const res = await fetch(`${getBaseUrl()}/settings/chatbot`, {
-      next: { tags: ['chatbot-settings'], revalidate: 10 },
+      next: { tags: ['chatbot-settings'], revalidate: 300 },
     });
     if (!res.ok) {
       return null;
@@ -162,7 +162,7 @@ export const getChatbotSettings = cache(async (): Promise<any | null> => {
 export const getHeaderData = cache(async (): Promise<HeaderDataDto> => {
   try {
     const res = await fetch(`${getBaseUrl()}/header`, {
-      next: { tags: ['header-all'], revalidate: 60 },
+      next: { tags: ['header-all'], revalidate: 300 },
     });
     if (res.ok) {
       const json = await res.json();
@@ -186,7 +186,7 @@ export const getHeaderData = cache(async (): Promise<HeaderDataDto> => {
 export const getFooterData = cache(async (): Promise<FooterDataDto> => {
   try {
     const res = await fetch(`${getBaseUrl()}/footer`, {
-      next: { tags: ['footer-all'], revalidate: 60 },
+      next: { tags: ['footer-all'], revalidate: 300 },
     });
     if (res.ok) {
       const json = await res.json();

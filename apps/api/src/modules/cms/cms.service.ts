@@ -1867,6 +1867,7 @@ export class CmsService implements OnModuleInit {
         author: true,
         category: true,
         featuredImage: true,
+        seoMetadata: true,
         tags: {
           include: { tag: true },
         },
@@ -1886,6 +1887,7 @@ export class CmsService implements OnModuleInit {
         author: true,
         category: true,
         featuredImage: true,
+        seoMetadata: true,
         tags: {
           include: { tag: true },
         },
@@ -1948,6 +1950,7 @@ export class CmsService implements OnModuleInit {
 
     return {
       ...this.formatBlogPostSummary(p, authorSetting),
+      seoMetadata: (p as any).seoMetadata || null,
       bodyContent: p.bodyContent,
       faqs,
       related,
@@ -2601,6 +2604,7 @@ export class CmsService implements OnModuleInit {
     this.cache.delete('cms:brand_settings');
     this.cache.delete('cms:header_data');
     this.cache.delete('cms:footer_data');
+    this.cache.delete('cms:seo_global');
 
     if (body.faviconUrl) {
       try {
@@ -3213,6 +3217,9 @@ export class CmsService implements OnModuleInit {
       includePortfolio: true,
       includeFaqs: true,
       includeContact: true,
+      includeBlogs: true,
+      includePages: true,
+      enableLeadCapture: true,
       quickReplies: [
         'What services do you offer?',
         'How much do projects cost?',
@@ -3321,6 +3328,9 @@ export class CmsService implements OnModuleInit {
       includePortfolio: data?.includePortfolio !== false,
       includeFaqs: data?.includeFaqs !== false,
       includeContact: data?.includeContact !== false,
+      includeBlogs: data?.includeBlogs !== false,
+      includePages: data?.includePages !== false,
+      enableLeadCapture: data?.enableLeadCapture !== false,
       quickReplies,
       customQas,
     };
@@ -3596,7 +3606,69 @@ export class CmsService implements OnModuleInit {
       }
     }
 
-    // 6. ROI Calculator / About
+    // 6. Blog Posts
+    if (config.includeBlogs) {
+      const posts = await this.prisma.blogPost
+        .findMany({
+          where: { status: 'PUBLISHED' },
+          orderBy: { createdAt: 'desc' },
+          take: 20,
+          select: { slug: true, title: true, excerpt: true },
+        })
+        .catch(() => []);
+
+      const isBlogQuery = /\b(blog|blogs|article|articles|post|posts|guide|guides|read)\b/i.test(qLower);
+      if (isBlogQuery && posts.length > 0) {
+        const list = posts
+          .slice(0, 4)
+          .map((p) => `• ${p.title}`)
+          .join('\n');
+        candidates.push({
+          score: 14,
+          answer: `Here are some of our latest articles and guides:\n${list}`,
+          links: [{ label: 'Explore Blog', url: '/blog' }],
+          source: 'blog-list',
+        });
+      }
+
+      for (const post of posts) {
+        const s = scoreText(`${post.title} ${post.excerpt || ''}`, [post.title], 1.15);
+        if (s >= 5) {
+          candidates.push({
+            score: s,
+            answer: `${post.title}: ${post.excerpt || ''}`,
+            links: [{ label: 'Read Article', url: `/blog/${post.slug}` }],
+            source: `blog:${post.slug}`,
+          });
+        }
+      }
+    }
+
+    // 7. Custom Published CMS Pages
+    if (config.includePages) {
+      const pages = await this.prisma.page
+        .findMany({
+          where: { status: 'PUBLISHED', deletedAt: null },
+          take: 25,
+          select: { slug: true, title: true, description: true },
+        })
+        .catch(() => []);
+
+      for (const pg of pages) {
+        if (!pg.slug || pg.slug === 'home') continue;
+        const s = scoreText(`${pg.title} ${pg.description || ''}`, [pg.title], 1.1);
+        if (s >= 5 && pg.description) {
+          candidates.push({
+            score: s,
+            answer: `${pg.title}: ${pg.description}`,
+            links: [{ label: `Visit ${pg.title}`, url: `/${pg.slug}` }],
+            source: `page:${pg.slug}`,
+          });
+        }
+      }
+    }
+
+    // 8. ROI Calculator / About
     if (/\b(roi|calculator|calculate|revenue|uplift|speed|latency|ttfb)\b/i.test(qLower)) {
       candidates.push({
         score: 11,
@@ -3628,23 +3700,57 @@ export class CmsService implements OnModuleInit {
 
     candidates.sort((a, b) => b.score - a.score);
     const best = candidates[0];
-    if (best && best.score >= 4) {
-      return {
-        answer: humanizeAnswer(best.answer),
-        links: best.links,
-        matchedSource: best.source,
-      };
-    }
+    const matchedSource = best && best.score >= 4 ? best.source : 'fallback';
+    const responsePayload =
+      best && best.score >= 4
+        ? {
+            answer: humanizeAnswer(best.answer),
+            links: best.links,
+            matchedSource,
+          }
+        : {
+            answer: humanizeAnswer(config.fallbackMessage),
+            links: [
+              { label: 'Explore Services', url: '/services' },
+              { label: 'Book a Call', url: '/book' },
+              { label: 'Contact Us', url: '/contact' },
+            ],
+            matchedSource: 'fallback',
+          };
 
-    return {
-      answer: humanizeAnswer(config.fallbackMessage),
-      links: [
-        { label: 'Explore Services', url: '/services' },
-        { label: 'Book a Call', url: '/book' },
-        { label: 'Contact Us', url: '/contact' },
-      ],
-      matchedSource: 'fallback',
+    // Fire-and-forget log of visitor question for Admin insights
+    this.logChatbotQuery(query, matchedSource).catch(() => {});
+
+    return responsePayload;
+  }
+
+  private async logChatbotQuery(question: string, matchedSource: string): Promise<void> {
+    if (!question || question.length < 2) return;
+    const setting = await this.prisma.siteSetting.findUnique({
+      where: { key: 'site:chatbot_logs' },
+    });
+    const existing = Array.isArray(setting?.value) ? (setting.value as any[]) : [];
+    const entry = {
+      id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      question: question.slice(0, 300),
+      matchedSource,
+      isFallback: matchedSource === 'fallback',
+      createdAt: new Date().toISOString(),
     };
+    const next = [entry, ...existing].slice(0, 100);
+    await this.updateSiteSetting('site:chatbot_logs', next, 'appearance', false);
+  }
+
+  async getChatbotLogs(): Promise<any[]> {
+    const setting = await this.prisma.siteSetting.findUnique({
+      where: { key: 'site:chatbot_logs' },
+    });
+    return Array.isArray(setting?.value) ? (setting.value as any[]) : [];
+  }
+
+  async clearChatbotLogs(): Promise<{ cleared: boolean }> {
+    await this.updateSiteSetting('site:chatbot_logs', [], 'appearance', false);
+    return { cleared: true };
   }
 
   // 8.1 Custom Scripts & Analytics (Google Analytics, GTM, Meta Pixel, Custom Head/Body Code)

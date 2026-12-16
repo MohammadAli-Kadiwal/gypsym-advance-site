@@ -132,4 +132,12 @@ export const settingsService = {
   async updateChatbot(data: any): Promise<any> {
     return api.put<any>('/settings/chatbot', data);
   },
+
+  async getChatbotLogs(): Promise<any[]> {
+    return api.get<any[]>('/settings/chatbot/logs');
+  },
+
+  async clearChatbotLogs(): Promise<any> {
+    return api.delete<any>('/settings/chatbot/logs');
+  },
 };
