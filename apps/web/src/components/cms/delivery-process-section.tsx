@@ -204,8 +204,8 @@ export function DeliveryProcessSection({ section }: DeliveryProcessSectionProps)
       <div
         className={`${
           stickyScrollEnabled && !prefersReducedMotion
-            ? 'lg:sticky lg:top-0 lg:h-screen lg:overflow-hidden relative flex flex-col justify-center py-4 sm:py-6 lg:py-0'
-            : 'relative py-8 sm:py-10 md:py-12 flex flex-col justify-center'
+            ? 'lg:sticky lg:top-0 lg:min-h-screen relative flex flex-col justify-center py-6 sm:py-8 lg:pt-24 lg:pb-10'
+            : 'relative py-8 sm:py-10 md:py-12 lg:pt-24 flex flex-col justify-center'
         }`}
       >
         <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-6 md:px-8">
@@ -236,7 +236,7 @@ export function DeliveryProcessSection({ section }: DeliveryProcessSectionProps)
             {/* Desktop: GSAP Smooth Expanding Width Accordion (>= 1024px) */}
             <div
               ref={cardsContainerRef}
-              className="hidden lg:flex flex-row gap-5 items-stretch h-[420px] lg:h-[450px] xl:h-[470px] w-full"
+              className="hidden lg:flex flex-row gap-5 items-stretch h-[380px] xl:h-[430px] 2xl:h-[460px] w-full"
             >
                 {steps.map((step, idx) => {
                   const isActive = idx === activeStep;
@@ -247,6 +247,8 @@ export function DeliveryProcessSection({ section }: DeliveryProcessSectionProps)
                     <div
                       key={step.id || idx}
                       onClick={() => handleCardClick(idx)}
+                      onMouseEnter={() => setActiveStep(idx)}
+                      onFocus={() => setActiveStep(idx)}
                       role="button"
                       tabIndex={0}
                       aria-current={isActive ? 'step' : undefined}
@@ -302,8 +304,8 @@ export function DeliveryProcessSection({ section }: DeliveryProcessSectionProps)
                         </div>
                       </div>
 
-                      {/* Card Bottom: Dedicated Constant-Height Zone (h-52 sm:h-56 lg:h-60) */}
-                      <div className="relative w-full h-52 sm:h-56 lg:h-60 mt-auto shrink-0">
+                      {/* Card Bottom: Dedicated Constant-Height Zone */}
+                      <div className="relative w-full h-44 lg:h-48 xl:h-56 mt-auto shrink-0">
                         {/* Active Image: absolutely positioned inside bottom zone */}
                         <div
                           className={`absolute inset-0 rounded-2xl overflow-hidden transition-all duration-500 ease-out ${
