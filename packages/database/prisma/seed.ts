@@ -900,7 +900,7 @@ async function main() {
             eyebrow: 'CRO REVENUE EXPERIMENT',
             headline: 'Test what makes money, not what looks nice',
             description:
-              'Every month we ship experiments against a single number — revenue per session. Winners stay, losers get reverted, and you see both.',
+              'Every month we ship experiments against a single number, revenue per session. Winners stay, losers get reverted, and you see both.',
             ctaText: 'Start a CRO audit',
             ctaUrl: '#audit',
             experimentTag: 'Experiment 14 · PDP bundle block',
@@ -923,14 +923,14 @@ async function main() {
             eyebrow: 'WHAT WE ACTUALLY CHANGE',
             title: 'Give shoppers fewer reasons to leave',
             description:
-              'Every store we touch gets the same three things fixed first — the ones that move revenue before any new traffic is bought.',
+              'Every store we touch gets the same three things fixed first, the ones that move revenue before any new traffic is bought.',
             cards: [
               {
                 id: 'card-1',
                 type: 'cart',
                 title: 'Fewer steps to buy',
                 description:
-                  'We strip the friction between product page and paid order — variants, upsells, and checkout included.',
+                  'We strip the friction between product page and paid order, variants, upsells, and checkout included.',
                 cartLabel: 'Cart',
                 cartStep: '1 step',
                 checkoutButtonText: 'Checkout · $89.00',
@@ -1572,9 +1572,9 @@ async function main() {
     {
       slug: 'e-commerce-solutions',
       title: 'E-commerce Solutions',
-      tagline: 'Complete Shopify & Shopify Plus stores designed to sell — not just look pretty.',
+      tagline: 'Complete Shopify & Shopify Plus stores designed to sell, not just look pretty.',
       shortDescription:
-        'We build complete Shopify stores designed to sell — not just look pretty. From product pages to checkout optimization, every detail is handled so your store generates revenue from day one.',
+        'We build complete Shopify stores designed to sell, not just look pretty. From product pages to checkout optimization, every detail is handled so your store generates revenue from day one.',
       detailedContent:
         'At Gypsym, we engineer full-funnel Shopify and Shopify Plus storefronts that scale effortlessly. Whether you are launching your first flagship digital storefront or migrating an enterprise multi-million dollar catalog, our engineering team ensures lightning speed, bulletproof checkout funnels, seamless ERP/WMS synchronization, and localized multi-currency purchasing experiences.',
       displayOrder: 1,
@@ -1584,7 +1584,7 @@ async function main() {
       title: 'Web Design & Development',
       tagline: 'Custom, responsive websites that captivate visitors, load fast, and drive conversions.',
       shortDescription:
-        'Your website is your storefront, salesperson, and brand ambassador — all in one. We design and develop sites that look incredible, load fast, and guide visitors toward buying.',
+        'Your website is your storefront, salesperson, and brand ambassador, all in one. We design and develop sites that look incredible, load fast, and guide visitors toward buying.',
       detailedContent:
         'Digital flagship experiences built with bespoke UI/UX and ultra-clean Liquid/Hydrogen architectures. We avoid generic off-the-shelf templates in favor of tailored design systems in Figma translated into fast, responsive, and accessible code that elevates your brand perception and boosts user engagement across every viewport.',
       displayOrder: 2,
@@ -1632,7 +1632,7 @@ async function main() {
     {
       slug: 'store-setup',
       title: 'Store Setup',
-      tagline: 'Turnkey Shopify store setup, configuration, and launch — executed right the first time.',
+      tagline: 'Turnkey Shopify store setup, configuration, and launch, executed right the first time.',
       shortDescription:
         'Getting your Shopify store up and running the right way matters. We handle setup, configuration, payment gateways, shipping rules, tax settings, and app integrations so you can focus on selling.',
       detailedContent:

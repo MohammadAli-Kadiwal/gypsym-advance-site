@@ -64,6 +64,229 @@ export class CmsService implements OnModuleInit {
 
   async onModuleInit() {
     await this.seedFooterIfMissing();
+    await this.removeEmDashesFromDatabase();
+  }
+
+  private stripEmDashText(text: string): string {
+    if (!text || !text.includes('—')) return text;
+    return text
+      .replace(/(?<=\d)\s*—\s*(?=\d)/g, '-')
+      .replace(/\s*—\s*/g, ', ')
+      .replace(/,\s*,/g, ',');
+  }
+
+  private stripEmDashJson(val: unknown): { changed: boolean; value: any } {
+    if (typeof val === 'string') {
+      if (val.startsWith('data:') || val.startsWith('http://') || val.startsWith('https://')) {
+        return { changed: false, value: val };
+      }
+      const next = this.stripEmDashText(val);
+      return { changed: next !== val, value: next };
+    }
+    if (Array.isArray(val)) {
+      let changed = false;
+      const nextArr = val.map((item) => {
+        const res = this.stripEmDashJson(item);
+        if (res.changed) changed = true;
+        return res.value;
+      });
+      return { changed, value: nextArr };
+    }
+    if (val && typeof val === 'object') {
+      let changed = false;
+      const nextObj: Record<string, any> = {};
+      for (const [k, v] of Object.entries(val as Record<string, any>)) {
+        const res = this.stripEmDashJson(v);
+        if (res.changed) changed = true;
+        nextObj[k] = res.value;
+      }
+      return { changed, value: nextObj };
+    }
+    return { changed: false, value: val };
+  }
+
+  async removeEmDashesFromDatabase(): Promise<void> {
+    try {
+      const doneFlag = await this.prisma.siteSetting.findUnique({
+        where: { key: 'migration:em_dash_cleaned_v1' },
+      });
+      if (doneFlag) return;
+
+      let updatedCount = 0;
+
+      // 1. Pages
+      const pages = await this.prisma.page.findMany({ select: { id: true, title: true, description: true } });
+      for (const p of pages) {
+        const title = this.stripEmDashText(p.title);
+        const description = p.description ? this.stripEmDashText(p.description) : p.description;
+        if (title !== p.title || description !== p.description) {
+          await this.prisma.page.update({ where: { id: p.id }, data: { title, description } });
+          updatedCount++;
+        }
+      }
+
+      // 2. PageSections
+      const sections = await this.prisma.pageSection.findMany({ select: { id: true, contentPayload: true } });
+      for (const s of sections) {
+        const res = this.stripEmDashJson(s.contentPayload);
+        if (res.changed) {
+          await this.prisma.pageSection.update({ where: { id: s.id }, data: { contentPayload: res.value } });
+          updatedCount++;
+        }
+      }
+
+      // 3. BlogPosts
+      const posts = await this.prisma.blogPost.findMany({ select: { id: true, title: true, excerpt: true, bodyContent: true } });
+      for (const post of posts) {
+        const title = this.stripEmDashText(post.title);
+        const excerpt = post.excerpt ? this.stripEmDashText(post.excerpt) : post.excerpt;
+        const bodyRes = this.stripEmDashJson(post.bodyContent);
+        if (title !== post.title || excerpt !== post.excerpt || bodyRes.changed) {
+          await this.prisma.blogPost.update({
+            where: { id: post.id },
+            data: { title, excerpt, ...(bodyRes.changed ? { bodyContent: bodyRes.value } : {}) },
+          });
+          updatedCount++;
+        }
+      }
+
+      // 4. Services
+      const services = await this.prisma.service.findMany({
+        select: { id: true, title: true, tagline: true, shortDescription: true, detailedContent: true },
+      });
+      for (const svc of services) {
+        const title = this.stripEmDashText(svc.title);
+        const tagline = svc.tagline ? this.stripEmDashText(svc.tagline) : svc.tagline;
+        const shortDescription = this.stripEmDashText(svc.shortDescription);
+        const detailedContent = svc.detailedContent ? this.stripEmDashText(svc.detailedContent) : svc.detailedContent;
+        if (
+          title !== svc.title ||
+          tagline !== svc.tagline ||
+          shortDescription !== svc.shortDescription ||
+          detailedContent !== svc.detailedContent
+        ) {
+          await this.prisma.service.update({
+            where: { id: svc.id },
+            data: { title, tagline, shortDescription, detailedContent },
+          });
+          updatedCount++;
+        }
+      }
+
+      // 5. CaseStudies & PortfolioProjectItems
+      const studies = await this.prisma.caseStudy.findMany({
+        select: { id: true, title: true, summary: true, challengeStatement: true, solutionStatement: true, impactMetrics: true },
+      });
+      for (const cs of studies) {
+        const title = this.stripEmDashText(cs.title);
+        const summary = this.stripEmDashText(cs.summary);
+        const challengeStatement = this.stripEmDashText(cs.challengeStatement);
+        const solutionStatement = this.stripEmDashText(cs.solutionStatement);
+        const metricsRes = this.stripEmDashJson(cs.impactMetrics);
+        if (
+          title !== cs.title ||
+          summary !== cs.summary ||
+          challengeStatement !== cs.challengeStatement ||
+          solutionStatement !== cs.solutionStatement ||
+          metricsRes.changed
+        ) {
+          await this.prisma.caseStudy.update({
+            where: { id: cs.id },
+            data: {
+              title,
+              summary,
+              challengeStatement,
+              solutionStatement,
+              ...(metricsRes.changed ? { impactMetrics: metricsRes.value } : {}),
+            },
+          });
+          updatedCount++;
+        }
+      }
+
+      const portfolioItems = await this.prisma.portfolioProjectItem.findMany({
+        select: { id: true, title: true, description: true },
+      });
+      for (const item of portfolioItems) {
+        const title = this.stripEmDashText(item.title);
+        const description = item.description ? this.stripEmDashText(item.description) : item.description;
+        if (title !== item.title || description !== item.description) {
+          await this.prisma.portfolioProjectItem.update({
+            where: { id: item.id },
+            data: { title, description },
+          });
+          updatedCount++;
+        }
+      }
+
+      // 6. Testimonials & TeamMembers
+      const testimonials = await this.prisma.testimonial.findMany({
+        select: { id: true, authorTitle: true, authorCompany: true, quote: true },
+      });
+      for (const t of testimonials) {
+        const authorTitle = this.stripEmDashText(t.authorTitle);
+        const authorCompany = this.stripEmDashText(t.authorCompany);
+        const quote = this.stripEmDashText(t.quote);
+        if (authorTitle !== t.authorTitle || authorCompany !== t.authorCompany || quote !== t.quote) {
+          await this.prisma.testimonial.update({
+            where: { id: t.id },
+            data: { authorTitle, authorCompany, quote },
+          });
+          updatedCount++;
+        }
+      }
+
+      const team = await this.prisma.teamMember.findMany({ select: { id: true, roleTitle: true, bio: true } });
+      for (const m of team) {
+        const roleTitle = this.stripEmDashText(m.roleTitle);
+        const bio = m.bio ? this.stripEmDashText(m.bio) : m.bio;
+        if (roleTitle !== m.roleTitle || bio !== m.bio) {
+          await this.prisma.teamMember.update({ where: { id: m.id }, data: { roleTitle, bio } });
+          updatedCount++;
+        }
+      }
+
+      // 7. SeoMetadata & SiteSettings
+      const seoRows = await this.prisma.seoMetadata.findMany({ select: { id: true, metaTitle: true, metaDescription: true, ogTitle: true, ogDescription: true } });
+      for (const s of seoRows) {
+        const metaTitle = this.stripEmDashText(s.metaTitle);
+        const metaDescription = this.stripEmDashText(s.metaDescription);
+        const ogTitle = s.ogTitle ? this.stripEmDashText(s.ogTitle) : s.ogTitle;
+        const ogDescription = s.ogDescription ? this.stripEmDashText(s.ogDescription) : s.ogDescription;
+        if (metaTitle !== s.metaTitle || metaDescription !== s.metaDescription || ogTitle !== s.ogTitle || ogDescription !== s.ogDescription) {
+          await this.prisma.seoMetadata.update({ where: { id: s.id }, data: { metaTitle, metaDescription, ogTitle, ogDescription } });
+          updatedCount++;
+        }
+      }
+
+      const settings = await this.prisma.siteSetting.findMany({ select: { id: true, value: true } });
+      for (const st of settings) {
+        const res = this.stripEmDashJson(st.value);
+        if (res.changed) {
+          await this.prisma.siteSetting.update({ where: { id: st.id }, data: { value: res.value } });
+          updatedCount++;
+        }
+      }
+
+      await this.prisma.siteSetting.upsert({
+        where: { key: 'migration:em_dash_cleaned_v1' },
+        create: {
+          key: 'migration:em_dash_cleaned_v1',
+          category: 'system',
+          value: { cleanedAt: new Date().toISOString(), updatedCount },
+          isPublic: false,
+        },
+        update: {
+          value: { cleanedAt: new Date().toISOString(), updatedCount },
+        },
+      });
+
+      if (updatedCount > 0) {
+        this.cache.clear();
+      }
+    } catch (err) {
+      console.warn('Em-dash cleanup skipped:', err);
+    }
   }
 
   async seedFooterIfMissing() {
@@ -496,7 +719,7 @@ export class CmsService implements OnModuleInit {
     const metadata: Record<string, any> = {
       'e-commerce-solutions': {
         category: 'E-Commerce',
-        tagline: 'Complete Shopify & Shopify Plus stores designed to sell — not just look pretty.',
+        tagline: 'Complete Shopify & Shopify Plus stores designed to sell, not just look pretty.',
         iconName: 'ShoppingBag',
         keyFeatures: [
           'Custom Liquid & Hydrogen Storefronts',
@@ -1318,7 +1541,7 @@ export class CmsService implements OnModuleInit {
       },
       'store-setup': {
         category: 'Setup & Launch',
-        tagline: 'Turnkey Shopify store setup, configuration, and launch — executed right the first time.',
+        tagline: 'Turnkey Shopify store setup, configuration, and launch, executed right the first time.',
         iconName: 'Rocket',
         keyFeatures: [
           'Turnkey Shopify Store & Account Configuration',
