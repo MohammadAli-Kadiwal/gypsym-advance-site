@@ -204,14 +204,14 @@ export function DeliveryProcessSection({ section }: DeliveryProcessSectionProps)
       <div
         className={`${
           stickyScrollEnabled && !prefersReducedMotion
-            ? 'lg:sticky lg:top-0 lg:min-h-screen relative flex flex-col justify-center py-6 sm:py-8 lg:pt-24 lg:pb-10'
-            : 'relative py-8 sm:py-10 md:py-12 lg:pt-24 flex flex-col justify-center'
+            ? 'lg:sticky lg:top-0 lg:min-h-screen relative flex flex-col justify-center py-6 sm:py-8 lg:py-10'
+            : 'relative py-8 sm:py-10 md:py-12 flex flex-col justify-center'
         }`}
       >
         <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-6 md:px-8">
           {/* Section Header */}
           <ScrollReveal direction="up">
-            <div className="text-center max-w-3xl mx-auto space-y-2.5 sm:space-y-3 mb-6 sm:mb-8">
+            <div className="text-center max-w-3xl mx-auto space-y-2 sm:space-y-2.5 mb-5 sm:mb-7">
               {eyebrow && (
                 <div className="inline-flex items-center gap-2 text-xs font-bold tracking-widest text-[#d9287c] uppercase">
                   <span className="inline-block w-2 h-2 rounded-full bg-[#d9287c]" />
@@ -236,7 +236,7 @@ export function DeliveryProcessSection({ section }: DeliveryProcessSectionProps)
             {/* Desktop: GSAP Smooth Expanding Width Accordion (>= 1024px) */}
             <div
               ref={cardsContainerRef}
-              className="hidden lg:flex flex-row gap-5 items-stretch h-[380px] xl:h-[430px] 2xl:h-[460px] w-full"
+              className="hidden lg:flex flex-row gap-5 items-stretch h-[350px] lg:h-[380px] xl:h-[420px] w-full"
             >
                 {steps.map((step, idx) => {
                   const isActive = idx === activeStep;
@@ -305,7 +305,7 @@ export function DeliveryProcessSection({ section }: DeliveryProcessSectionProps)
                       </div>
 
                       {/* Card Bottom: Dedicated Constant-Height Zone */}
-                      <div className="relative w-full h-44 lg:h-48 xl:h-56 mt-auto shrink-0">
+                      <div className="relative w-full h-40 lg:h-44 xl:h-52 mt-auto shrink-0">
                         {/* Active Image: absolutely positioned inside bottom zone */}
                         <div
                           className={`absolute inset-0 rounded-2xl overflow-hidden transition-all duration-500 ease-out ${
