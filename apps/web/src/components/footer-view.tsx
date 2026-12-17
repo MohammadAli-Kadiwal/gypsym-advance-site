@@ -588,13 +588,13 @@ export function FooterView({ data }: FooterViewProps) {
 
           {/* Centered Compact Keywords Directory */}
           {config?.keywords?.enabled !== false && activeKeywords.length > 0 && (
-            <div className="pt-2 pb-3 text-center">
-              <div className="flex items-center justify-center gap-1.5 mb-2.5">
+            <div className="pt-2 pb-4 text-center">
+              <div className="flex flex-wrap items-center justify-center gap-1.5 mb-3 px-2">
                 <Sparkles className="w-3 h-3 text-blue-400 shrink-0" />
-                <span className="text-[11px] font-mono font-semibold tracking-wider text-neutral-400 uppercase">
+                <span className="text-[10px] sm:text-[11px] font-mono font-semibold tracking-wider text-neutral-400 uppercase leading-snug">
                   {config?.keywords?.title || 'Trending Capabilities & Directory'}
                 </span>
-                <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono bg-white/[0.06] text-neutral-400 border border-white/[0.08]">
+                <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono bg-white/[0.06] text-neutral-400 border border-white/[0.08] shrink-0">
                   {activeKeywords.length}
                 </span>
               </div>
@@ -605,10 +605,10 @@ export function FooterView({ data }: FooterViewProps) {
                   <Link
                     key={item.id}
                     href={item.url || `/services?q=${encodeURIComponent(item.label)}`}
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 sm:py-1 rounded-full text-[11px] font-mono bg-white/[0.03] hover:bg-white/[0.1] border border-white/[0.07] hover:border-white/[0.2] text-neutral-400 hover:text-white transition-all transform hover:-translate-y-0.5 active:translate-y-0 group/kw"
+                    className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-full text-[11px] font-sans sm:font-mono bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] hover:border-white/[0.2] text-neutral-300 sm:text-neutral-400 hover:text-white transition-all transform hover:-translate-y-0.5 active:translate-y-0 group/kw"
                   >
                     <span>{item.label}</span>
-                    <ArrowUpRight className="w-2.5 h-2.5 opacity-30 group-hover/kw:opacity-100 group-hover/kw:translate-x-0.5 transition-all text-neutral-400 group-hover/kw:text-white" />
+                    <ArrowUpRight className="w-2.5 h-2.5 opacity-40 group-hover/kw:opacity-100 group-hover/kw:translate-x-0.5 transition-all text-neutral-400 group-hover/kw:text-white shrink-0" />
                   </Link>
                 ))}
               </div>
@@ -713,7 +713,7 @@ export function FooterView({ data }: FooterViewProps) {
           )}
 
           {/* Bottom Bar: Dynamic Copyright & Legal Links */}
-          <div className="pt-6 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-400 font-mono">
+          <div className="pt-6 pb-14 sm:pb-0 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-400 font-mono text-center sm:text-left">
             {/* Copyright with dynamic variables substitution */}
             <div>
               <span>{copyrightText}</span>
@@ -721,8 +721,8 @@ export function FooterView({ data }: FooterViewProps) {
 
             {/* Dynamic Legal Links */}
             {activeLegalLinks.length > 0 && (
-              <nav aria-label="Legal & Policies">
-                <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <nav aria-label="Legal & Policies" className="w-full sm:w-auto">
+                <ul className="flex flex-wrap items-center justify-center sm:justify-end gap-x-5 sm:gap-x-6 gap-y-2.5">
                   {activeLegalLinks.map((item) => (
                     <li key={item.id}>
                       <Link

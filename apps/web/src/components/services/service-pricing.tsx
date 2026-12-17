@@ -125,7 +125,7 @@ export function ServicePricingSection({ pricing, serviceTitle }: ServicePricingP
 
                   {/* Price Display */}
                   <div className="mt-6 pt-5 border-t border-current/10 flex items-baseline gap-1">
-                    <span className="text-3xl sm:text-4xl font-extrabold tracking-tight font-mono">
+                    <span className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight font-sans tabular-nums">
                       {priceObj ? (
                         <AnimatedCounter
                           value={`${priceObj.symbol}${priceObj.amount}`}

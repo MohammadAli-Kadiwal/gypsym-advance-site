@@ -1993,11 +1993,12 @@ export class CmsService implements OnModuleInit {
       },
       featuredImage: p.featuredImage
         ? {
-            url: p.featuredImage.storageKey,
+            url: this.logoUrlFromMedia(p.featuredImage) || p.featuredImage.storageKey,
             alt: p.featuredImage.altText || p.title,
           }
         : null,
       coverImage:
+        this.logoUrlFromMedia(p.featuredImage) ||
         p.featuredImage?.storageKey ||
         'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=1200&auto=format&fit=crop&q=80',
       readTimeMinutes: p.readTimeMinutes || 8,
@@ -2040,6 +2041,53 @@ export class CmsService implements OnModuleInit {
     return posts.map((p) => this.formatBlogPostSummary(p, authorSetting));
   }
 
+  private async resolveBlogCoverMediaId(
+    coverImage: string,
+    slugOrName: string,
+    altText: string,
+  ): Promise<string> {
+    const safePrefix =
+      (slugOrName || 'blog')
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/(^-|-$)/g, '')
+        .slice(0, 40) || 'blog';
+
+    if (coverImage.startsWith('data:') || coverImage.length > 500) {
+      const mimeMatch = coverImage.match(/^data:([^;]+);base64,/);
+      const mimeType = mimeMatch?.[1] || 'image/jpeg';
+      const ext = mimeType.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'jpg';
+      const media = await this.prisma.media.create({
+        data: {
+          originalFilename: `${safePrefix}-cover.${ext}`,
+          storageKey: `blog/${safePrefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          mimeType,
+          fileSizeBytes: BigInt(coverImage.length),
+          altText,
+          variants: { original: coverImage, lg: coverImage, md: coverImage },
+        },
+      });
+      return media.id;
+    }
+
+    const media = await this.prisma.media.upsert({
+      where: { storageKey: coverImage },
+      update: {
+        altText,
+        variants: { original: coverImage, lg: coverImage, md: coverImage },
+      },
+      create: {
+        originalFilename: `${safePrefix}-cover.jpg`,
+        storageKey: coverImage,
+        mimeType: 'image/jpeg',
+        fileSizeBytes: BigInt(200000),
+        altText,
+        variants: { original: coverImage, lg: coverImage, md: coverImage },
+      },
+    });
+    return media.id;
+  }
+
   async createBlogPost(dto: any, authorId?: string): Promise<any> {
     const defaultAuthor = await this.prisma.user.findFirst();
     const resolvedAuthorId = authorId || dto.authorId || defaultAuthor?.id;
@@ -2060,18 +2108,11 @@ export class CmsService implements OnModuleInit {
     // Resolve cover image
     let featuredImageId = dto.featuredImageId;
     if (dto.coverImage && !featuredImageId) {
-      const media = await this.prisma.media.upsert({
-        where: { storageKey: dto.coverImage },
-        update: { altText: dto.title },
-        create: {
-          originalFilename: `${dto.slug || 'blog'}-cover.jpg`,
-          storageKey: dto.coverImage,
-          mimeType: 'image/jpeg',
-          fileSizeBytes: BigInt(200000),
-          altText: dto.title,
-        },
-      });
-      featuredImageId = media.id;
+      featuredImageId = await this.resolveBlogCoverMediaId(
+        dto.coverImage,
+        dto.slug || dto.title || 'blog',
+        dto.title || 'Blog Cover',
+      );
     }
 
     const slug = (dto.slug || dto.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')).trim();
@@ -2114,18 +2155,11 @@ export class CmsService implements OnModuleInit {
 
     let featuredImageId = dto.featuredImageId;
     if (dto.coverImage && (!featuredImageId || dto.coverImage !== existing.featuredImageId)) {
-      const media = await this.prisma.media.upsert({
-        where: { storageKey: dto.coverImage },
-        update: { altText: dto.title || existing.title },
-        create: {
-          originalFilename: `${existing.slug}-cover.jpg`,
-          storageKey: dto.coverImage,
-          mimeType: 'image/jpeg',
-          fileSizeBytes: BigInt(200000),
-          altText: dto.title || existing.title,
-        },
-      });
-      featuredImageId = media.id;
+      featuredImageId = await this.resolveBlogCoverMediaId(
+        dto.coverImage,
+        existing.slug || dto.slug || 'blog',
+        dto.title || existing.title,
+      );
     }
 
     let categoryId = dto.categoryId;

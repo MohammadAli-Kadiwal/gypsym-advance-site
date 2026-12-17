@@ -71,8 +71,8 @@ export function HeroSection({ section }: HeroSectionProps) {
   return (
     <div className="w-full bg-[#f4f3ef] dark:bg-[#09090b] px-1.5 sm:px-2 md:px-3 pt-[clamp(6px,1vw,10px)]">
       <div
-        className="relative isolate w-full rounded-[18px] sm:rounded-[22px] md:rounded-[28px] overflow-hidden flex flex-col shadow-sm border border-neutral-200/50 dark:border-neutral-800/80"
-        style={{ minHeight: 'calc(100dvh - clamp(10px, 2vw, 16px) - 16px)', height: 'calc(100dvh - clamp(10px, 2vw, 16px) - 16px)' }}
+        className="relative isolate w-full rounded-[18px] sm:rounded-[22px] md:rounded-[28px] overflow-hidden flex flex-col shadow-[0_20px_50px_-15px_rgba(0,0,0,0.14)] dark:shadow-[0_20px_50px_-15px_rgba(0,0,0,0.5)]"
+        style={{ minHeight: 'calc(100dvh - clamp(10px, 2vw, 16px) - 16px)' }}
       >
         {/* 1. Daylight Background Image (Immediate LCP) + Optional Video Layer */}
         <div className="absolute inset-0 z-0 overflow-hidden bg-neutral-950">
@@ -113,7 +113,7 @@ export function HeroSection({ section }: HeroSectionProps) {
         </div>
 
         {/* 2. Main Centered Hero Content */}
-        <div className="flex-1 flex flex-col items-center justify-center px-5 sm:px-8 md:px-12 pt-[clamp(80px,14vw,130px)] pb-6 text-center space-y-5 sm:space-y-6 relative z-10">
+        <div className="flex-1 flex flex-col items-center justify-center px-5 sm:px-8 md:px-12 pt-[clamp(96px,14vw,136px)] pb-6 text-center space-y-5 sm:space-y-6 relative z-10">
 
           {/* Editorial Headline with Segments & Inline Video Trigger (Immediate FCP, no ScrollReveal delay) */}
           {headline?.segments && headline.segments.length > 0 && (

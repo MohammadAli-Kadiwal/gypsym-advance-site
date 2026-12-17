@@ -153,7 +153,7 @@ Explore: ${getSiteUrl()}/roi-calculator`;
                   <DollarSign className="w-3.5 h-3.5 text-primary" />
                   <span>Current Annual GMV / Revenue</span>
                 </label>
-                <span className="font-mono text-sm sm:text-base font-bold text-primary bg-primary/10 px-2.5 py-0.5 rounded-lg border border-primary/20">
+                <span className="font-sans tabular-nums text-sm sm:text-base font-bold text-primary bg-primary/10 px-2.5 py-0.5 rounded-lg border border-primary/20">
                   {hasInteracted ? (
                     formatMoney(annualGmv, true)
                   ) : (
@@ -179,7 +179,7 @@ Explore: ${getSiteUrl()}/roi-calculator`;
                 }}
                 className="w-full h-2 rounded-lg bg-muted appearance-none cursor-pointer accent-primary"
               />
-              <div className="flex justify-between text-[10px] font-mono text-muted-foreground">
+              <div className="flex justify-between text-[10px] font-sans tabular-nums text-muted-foreground">
                 <span>{formatMoney(1000000, true)}</span>
                 <span>{formatMoney(25000000, true)}</span>
                 <span>{formatMoney(50000000, true)}</span>
@@ -193,7 +193,7 @@ Explore: ${getSiteUrl()}/roi-calculator`;
                   <Percent className="w-3.5 h-3.5 text-emerald-500" />
                   <span>Current Store Conversion Rate (CVR)</span>
                 </label>
-                <span className="font-mono text-sm sm:text-base font-bold text-foreground bg-muted px-2.5 py-0.5 rounded-lg border border-border">
+                <span className="font-sans tabular-nums text-sm sm:text-base font-bold text-foreground bg-muted px-2.5 py-0.5 rounded-lg border border-border">
                   {hasInteracted ? (
                     `${currentCvr.toFixed(2)}%`
                   ) : (
@@ -219,7 +219,7 @@ Explore: ${getSiteUrl()}/roi-calculator`;
                 }}
                 className="w-full h-2 rounded-lg bg-muted appearance-none cursor-pointer accent-primary"
               />
-              <div className="flex justify-between text-[10px] font-mono text-muted-foreground">
+              <div className="flex justify-between text-[10px] font-sans tabular-nums text-muted-foreground">
                 <span>0.60% (Friction)</span>
                 <span>1.80% (Benchmark)</span>
                 <span>4.50% (High Performer)</span>
@@ -233,7 +233,7 @@ Explore: ${getSiteUrl()}/roi-calculator`;
                   <TrendingUp className="w-3.5 h-3.5 text-blue-500" />
                   <span>Average Order Value (AOV)</span>
                 </label>
-                <span className="font-mono text-sm sm:text-base font-bold text-foreground bg-muted px-2.5 py-0.5 rounded-lg border border-border">
+                <span className="font-sans tabular-nums text-sm sm:text-base font-bold text-foreground bg-muted px-2.5 py-0.5 rounded-lg border border-border">
                   {hasInteracted ? (
                     formatMoney(currentAov)
                   ) : (
@@ -259,7 +259,7 @@ Explore: ${getSiteUrl()}/roi-calculator`;
                 }}
                 className="w-full h-2 rounded-lg bg-muted appearance-none cursor-pointer accent-primary"
               />
-              <div className="flex justify-between text-[10px] font-mono text-muted-foreground">
+              <div className="flex justify-between text-[10px] font-sans tabular-nums text-muted-foreground">
                 <span>{formatMoney(30)}</span>
                 <span>{formatMoney(200)}</span>
                 <span>{formatMoney(400)}</span>
@@ -303,7 +303,7 @@ Explore: ${getSiteUrl()}/roi-calculator`;
                 }}
                 className="w-full h-2 rounded-lg bg-muted appearance-none cursor-pointer accent-primary"
               />
-              <div className="flex justify-between text-[10px] font-mono text-muted-foreground">
+              <div className="flex justify-between text-[10px] font-sans tabular-nums text-muted-foreground">
                 <span>0.8s (Decoupled)</span>
                 <span>2.4s (Monolithic Avg)</span>
                 <span>4.2s (Heavy Liquid)</span>
@@ -384,7 +384,7 @@ Explore: ${getSiteUrl()}/roi-calculator`;
               <span className="text-xs uppercase font-mono tracking-wider font-semibold text-muted-foreground block">
                 Projected Annual Incremental Lift
               </span>
-              <div className="text-3xl sm:text-5xl font-extrabold tracking-tight text-primary font-mono">
+              <div className="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-primary font-sans tabular-nums break-words">
                 {hasInteracted ? (
                   `+${formatMoney(annualIncrementalRevenue, true)}`
                 ) : (
@@ -408,7 +408,7 @@ Explore: ${getSiteUrl()}/roi-calculator`;
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-1">
                 <span className="text-[10px] uppercase font-bold text-muted-foreground block">Monthly Expansion</span>
-                <span className="text-lg font-bold font-mono text-foreground block">
+                <span className="text-base sm:text-lg font-bold font-sans tabular-nums text-foreground block">
                   {hasInteracted ? (
                     `+${formatMoney(monthlyCashflow, true)}`
                   ) : (
@@ -426,7 +426,7 @@ Explore: ${getSiteUrl()}/roi-calculator`;
 
               <div className="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-1">
                 <span className="text-[10px] uppercase font-bold text-muted-foreground block">Daily Incremental</span>
-                <span className="text-lg font-bold font-mono text-foreground block">
+                <span className="text-base sm:text-lg font-bold font-sans tabular-nums text-foreground block">
                   {hasInteracted ? (
                     `+${formatMoney(dailySurge, true)}`
                   ) : (

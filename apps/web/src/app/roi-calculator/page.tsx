@@ -181,7 +181,7 @@ export default async function RoiCalculatorPage() {
       {/* ── 2. Interactive Calculator Section ──────────────────────────
           Same pattern as what-we-change-section: py-8 sm:py-10 md:py-12
           inner max-w-[1360px] mx-auto px-4 sm:px-6 md:px-8            */}
-      <section id="calculator" className="w-full py-8 sm:py-10 md:py-12">
+      <section id="calculator" className="w-full py-8 sm:py-10 md:py-12 scroll-mt-24 sm:scroll-mt-28">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-8">
           <ScrollReveal direction="up">
             <div className="text-center max-w-3xl mx-auto space-y-4 mb-8 sm:mb-10">

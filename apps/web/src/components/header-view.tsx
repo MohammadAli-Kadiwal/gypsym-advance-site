@@ -495,12 +495,12 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
                       const event = new KeyboardEvent('keydown', { key: 'k', metaKey: true });
                       window.dispatchEvent(event);
                     }}
-                    className="hidden sm:inline-flex items-center space-x-2 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs text-neutral-600 hover:border-neutral-400 hover:text-neutral-900 transition-colors"
+                    className="hidden sm:inline-flex items-center space-x-2 rounded-full border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-3 py-1 text-xs text-neutral-600 dark:text-neutral-300 hover:border-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors"
                     aria-label="Open search dialog"
                   >
                     <Search className="h-3.5 w-3.5" />
                     <span>Search</span>
-                    <kbd className="ml-1 rounded border border-neutral-200 bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px]">
+                    <kbd className="ml-1 rounded border border-neutral-200 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-900 px-1.5 py-0.5 font-mono text-[10px]">
                       ⌘K
                     </kbd>
                   </button>
@@ -567,17 +567,16 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
                         key={item.id}
                         className={`rounded-xl border transition-all ${
                           isActive
-                            ? 'border-neutral-300 shadow-xs'
-                            : 'border-neutral-200/70 bg-neutral-50/70 hover:bg-neutral-100'
+                            ? 'border-neutral-300 dark:border-neutral-700 shadow-xs dark:bg-neutral-800/90'
+                            : 'border-neutral-200/70 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/50 hover:bg-neutral-100 dark:hover:bg-neutral-800'
                         }`}
                         style={
                           isActive
                             ? {
-                                backgroundColor:
-                                  activeStyle === 'tint'
-                                    ? `${activeColor}12`
-                                    : activeBg,
-                                borderColor: `${activeColor}40`,
+                                ...(activeStyle === 'tint'
+                                  ? { backgroundColor: `${activeColor}18` }
+                                  : {}),
+                                borderColor: `${activeColor}50`,
                               }
                             : undefined
                         }
@@ -586,7 +585,7 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
                           <Link
                             href={item.url}
                             onClick={() => setMobileMenuOpen(false)}
-                            className="font-semibold text-sm py-2 px-3 rounded-lg flex-1 flex items-center justify-between transition-colors"
+                            className="font-semibold text-sm py-2 px-3 rounded-lg flex-1 flex items-center justify-between text-neutral-900 dark:text-neutral-100 transition-colors"
                             style={isActive ? { color: activeColor } : undefined}
                           >
                             <span className="flex items-center gap-2">
@@ -614,7 +613,7 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
                             <button
                               type="button"
                               onClick={() => toggleMobileAccordion(item.id)}
-                              className="p-2 text-neutral-400 hover:text-neutral-900 rounded-lg hover:bg-neutral-200/50 transition-colors"
+                              className="p-2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white rounded-lg hover:bg-neutral-200/50 dark:hover:bg-neutral-700/60 transition-colors"
                               aria-label="Toggle subcategories"
                             >
                               <ChevronDown
@@ -629,20 +628,20 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
 
                         {/* Mobile Mega-Menu Accordion Items */}
                         {hasMega && isExpanded && item.megaMenuConfig && (
-                          <div className="pt-2 pb-2.5 px-3 border-t border-neutral-200/60 space-y-1 bg-white rounded-b-xl">
+                          <div className="pt-2 pb-2.5 px-3 border-t border-neutral-200/60 dark:border-neutral-800 space-y-1 bg-white dark:bg-neutral-900/95 rounded-b-xl">
                             {item.megaMenuConfig.items.map((sub, sIdx) => (
                               <Link
                                 key={sIdx}
                                 href={sub.url}
                                 onClick={() => setMobileMenuOpen(false)}
-                                className="block p-2 rounded-lg hover:bg-[#d9287c]/[0.05] transition-colors group"
+                                className="block p-2 rounded-lg hover:bg-[#d9287c]/[0.05] dark:hover:bg-[#d9287c]/15 transition-colors group"
                               >
-                                <div className="font-semibold text-xs text-neutral-900 group-hover:text-[#d9287c] flex items-center justify-between transition-colors">
+                                <div className="font-semibold text-xs text-neutral-900 dark:text-neutral-100 group-hover:text-[#d9287c] flex items-center justify-between transition-colors">
                                   <span>{sub.title}</span>
                                   <ArrowUpRight className="h-3 w-3 opacity-0 group-hover:opacity-100 text-[#d9287c] transition-opacity" />
                                 </div>
                                 {sub.description && (
-                                  <p className="text-[11px] text-neutral-500 line-clamp-1 mt-0.5">
+                                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400 line-clamp-1 mt-0.5">
                                     {sub.description}
                                   </p>
                                 )}
@@ -660,7 +659,7 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
                       <Link
                         href={cta.url || '/book'}
                         onClick={() => setMobileMenuOpen(false)}
-                        className="w-full inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-neutral-950 hover:bg-black text-white font-bold text-sm tracking-normal transition-all shadow-md active:scale-98"
+                        className="w-full inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-neutral-950 hover:bg-black text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 font-bold text-sm tracking-normal transition-all shadow-md active:scale-98"
                       >
                         <span>{cta.label}</span>
                         <ArrowUpRight className="h-4 w-4 stroke-[2.4]" />
@@ -671,7 +670,7 @@ export function HeaderView({ navigation, brand, config, services, cmsPages }: He
                     <Link
                       href="/contact"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="w-full inline-flex items-center justify-center h-9 px-4 rounded-xl border border-neutral-200/90 text-neutral-600 hover:text-[#d9287c] font-medium text-xs bg-[#f4f3ef] hover:bg-[#eae8e3] transition-colors"
+                      className="w-full inline-flex items-center justify-center text-center min-h-[38px] py-2 px-4 rounded-xl border border-neutral-200/90 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 hover:text-[#d9287c] dark:hover:text-white font-medium text-xs bg-[#f4f3ef] dark:bg-neutral-800/80 hover:bg-[#eae8e3] dark:hover:bg-neutral-800 transition-colors"
                     >
                       <span>Need architectural consultation? Reach out directly →</span>
                     </Link>
