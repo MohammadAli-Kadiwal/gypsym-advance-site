@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { usePathname } from 'next/navigation';
 import { PageSectionDto } from '@/lib/cms-types';
 import { renderTitleWithHighlight } from '@/lib/render-title-highlight';
 import { ScrollReveal } from '@/components/motion';
@@ -21,6 +22,7 @@ import { inquiriesService } from '@/services/inquiries.service';
 import { cmsService } from '@/services/cms.service';
 import { useRecaptcha } from '@/lib/use-recaptcha';
 import { CustomSelect } from '@/components/ui/custom-select';
+import { PhoneInput } from '@/components/ui/phone-input';
 import { ContactSettingsDto } from '@/lib/api/cms';
 
 export interface ContactFieldConfig {
@@ -346,7 +348,11 @@ export function ContactSection({ section, contactSettings }: ContactSectionProps
           {/* ── RIGHT COLUMN: Dynamic Interactive Form (50%) - Sticky on Desktop ────────────────── */}
           <ScrollReveal direction="right" delay={150} className="w-full lg:sticky lg:top-24 self-start">
             <div className="w-full">
-              <ContactForm form={form} fields={fields} />
+              <ContactForm
+                form={form}
+                fields={fields}
+                sectionIdentifier={section.sectionIdentifier}
+              />
             </div>
           </ScrollReveal>
         </div>
@@ -359,10 +365,13 @@ export function ContactSection({ section, contactSettings }: ContactSectionProps
 function ContactForm({
   form,
   fields,
+  sectionIdentifier,
 }: {
   form: ContactPayload['form'];
   fields: ContactFieldConfig[];
+  sectionIdentifier?: string;
 }) {
+  const pathname = usePathname();
   const { isEnabled: isRecaptchaEnabled, executeRecaptcha } = useRecaptcha();
   const [formData, setFormData] = React.useState<Record<string, any>>({});
   const [errors, setErrors] = React.useState<Record<string, string>>({});
@@ -438,8 +447,34 @@ function ContactForm({
       const serviceInterest = formData.serviceInterest || formData.service || formData.subject;
       const projectDescription = formData.message || formData.description || formData.projectBrief || '';
 
+      let resolvedFormId = sectionIdentifier || 'website-contact';
+      let resolvedSource = 'Website Contact Form';
+      if (pathname === '/contact' || sectionIdentifier === 'contact-form') {
+        resolvedFormId = 'contact-page';
+        resolvedSource = 'Contact Page Form';
+      } else if (pathname === '/' || pathname === '') {
+        resolvedFormId = 'homepage-contact';
+        resolvedSource = 'Homepage Contact Form';
+      } else if (pathname?.startsWith('/services')) {
+        resolvedFormId = 'service-inquiry';
+        resolvedSource = 'Service Page Form';
+      } else if (pathname?.startsWith('/portfolio')) {
+        resolvedFormId = 'portfolio-inquiry';
+        resolvedSource = 'Portfolio Page Form';
+      } else if (pathname) {
+        resolvedSource = `Page Form (${pathname})`;
+      }
+
+      const searchParams =
+        typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+
       await inquiriesService.submit({
         recaptchaToken: recaptchaToken || undefined,
+        formId: resolvedFormId,
+        source: resolvedSource,
+        utmSource: searchParams?.get('utm_source') || undefined,
+        utmMedium: searchParams?.get('utm_medium') || undefined,
+        utmCampaign: searchParams?.get('utm_campaign') || undefined,
         fullName,
         businessEmail: email,
         companyName,
@@ -562,6 +597,14 @@ function ContactForm({
                         {field.placeholder || field.label}
                       </label>
                     </div>
+                  ) : field.type === 'tel' ? (
+                    <PhoneInput
+                      id={`field-${field.name}`}
+                      value={formData[field.name] || ''}
+                      onChange={(val) => handleFieldChange(field.name, val)}
+                      placeholder={field.placeholder || '90991 00440'}
+                      error={Boolean(error)}
+                    />
                   ) : (
                     <input
                       id={`field-${field.name}`}

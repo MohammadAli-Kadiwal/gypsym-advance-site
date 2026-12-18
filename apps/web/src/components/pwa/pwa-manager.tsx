@@ -3,8 +3,8 @@
 import * as React from 'react';
 import { RefreshCw, WifiOff, Wifi, X } from 'lucide-react';
 
-export const APP_VERSION = '2026.12.12.1';
-export const SW_VERSION = 'sw-v2026.12.12.1';
+export const APP_VERSION = '2026.12.18.1';
+export const SW_VERSION = 'sw-v2026.12.18.1';
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -49,6 +49,7 @@ export function PwaManager({
   const refreshingRef = React.useRef(false);
   const userRequestedUpdateRef = React.useRef(false);
   const registrationObjRef = React.useRef<ServiceWorkerRegistration | null>(null);
+  const waitingVersionRef = React.useRef<string | null>(null);
   const updateFallbackTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const laterTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -83,10 +84,52 @@ export function PwaManager({
         const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
         registrationObjRef.current = reg;
 
+        const getWorkerVersion = (worker: ServiceWorker | null): Promise<string | null> =>
+          new Promise((resolve) => {
+            if (!worker || typeof MessageChannel === 'undefined') {
+              resolve(null);
+              return;
+            }
+            const channel = new MessageChannel();
+            const timer = setTimeout(() => resolve(null), 500);
+            channel.port1.onmessage = (event) => {
+              clearTimeout(timer);
+              resolve(event.data?.swVersion || null);
+            };
+            try {
+              worker.postMessage({ type: 'GET_VERSION' }, [channel.port2]);
+            } catch {
+              clearTimeout(timer);
+              resolve(null);
+            }
+          });
+
+        const promptIfGenuineUpdate = async (candidate: ServiceWorker) => {
+          if (!navigator.serviceWorker.controller) return;
+          const [candidateVer, activeVer] = await Promise.all([
+            getWorkerVersion(candidate),
+            getWorkerVersion(navigator.serviceWorker.controller),
+          ]);
+
+          // If versions are identical, promote silently without nagging the user
+          if (candidateVer && activeVer && candidateVer === activeVer) {
+            candidate.postMessage({ type: 'SKIP_WAITING' });
+            return;
+          }
+
+          const dismissedVer = sessionStorage.getItem('gypsym_sw_dismissed_version');
+          if (candidateVer && dismissedVer === candidateVer) {
+            return;
+          }
+
+          waitingVersionRef.current = candidateVer;
+          setWaitingWorker(candidate);
+          setShowUpdateBanner(true);
+        };
+
         // If an updated worker is already waiting
         if (reg.waiting && navigator.serviceWorker.controller) {
-          setWaitingWorker(reg.waiting);
-          setShowUpdateBanner(true);
+          await promptIfGenuineUpdate(reg.waiting);
         }
 
         // Detect new installing worker
@@ -96,8 +139,7 @@ export function PwaManager({
 
           newWorker.addEventListener('statechange', () => {
             if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-              setWaitingWorker(newWorker);
-              setShowUpdateBanner(true);
+              promptIfGenuineUpdate(newWorker);
             }
           });
         });
@@ -230,25 +272,31 @@ export function PwaManager({
     };
     targetWorker.addEventListener('statechange', onWorkerStateChange);
 
-    // Guarantee fast reload even if controllerchange is delayed by browser/tab state
+    // Guarantee reload even if controllerchange is delayed by browser/tab state
     if (updateFallbackTimerRef.current) clearTimeout(updateFallbackTimerRef.current);
     updateFallbackTimerRef.current = setTimeout(() => {
       targetWorker.removeEventListener('statechange', onWorkerStateChange);
       triggerReloadOnce();
-    }, 1200);
+    }, 3500);
 
+    try {
+      sessionStorage.removeItem('gypsym_sw_dismissed_version');
+    } catch {}
     targetWorker.postMessage({ type: 'SKIP_WAITING' });
   };
 
   const handleUpdateLater = () => {
     setShowUpdateBanner(false);
+    try {
+      sessionStorage.setItem('gypsym_sw_dismissed_version', waitingVersionRef.current || SW_VERSION);
+    } catch {}
     if (laterTimerRef.current) clearTimeout(laterTimerRef.current);
-    // Remind again in 10 minutes if the user hasn't updated
+    // Remind again in 30 minutes if the user hasn't updated
     laterTimerRef.current = setTimeout(() => {
       if (waitingWorker) {
         setShowUpdateBanner(true);
       }
-    }, 10 * 60 * 1000);
+    }, 30 * 60 * 1000);
   };
 
   const handleInstallClick = async () => {
@@ -307,7 +355,7 @@ export function PwaManager({
           className="fixed bottom-4 right-4 z-[9995] max-w-sm rounded-2xl border border-neutral-800 bg-neutral-950/95 p-4 text-white shadow-2xl backdrop-blur-md"
         >
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-900 border border-neutral-800 p-1.5 overflow-hidden">
+            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white border border-neutral-200/80 p-1.5 overflow-hidden shadow-xs">
               {!isUpdating && resolvedFavicon && !faviconError ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img

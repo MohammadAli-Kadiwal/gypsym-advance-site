@@ -4,8 +4,8 @@
  * Intelligent multi-tier caching, offline fallback, and safe lifecycle updates.
  */
 
-const APP_VERSION = '2026.12.12.1';
-const SW_VERSION = 'sw-v2026.12.12.1';
+const APP_VERSION = '2026.12.18.1';
+const SW_VERSION = 'sw-v2026.12.18.1';
 
 const STATIC_CACHE = `gypsym-static-${SW_VERSION}`;
 const PAGES_CACHE = `gypsym-pages-${SW_VERSION}`;

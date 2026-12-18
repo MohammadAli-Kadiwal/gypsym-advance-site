@@ -18,6 +18,7 @@ import {
   Check,
 } from 'lucide-react';
 import { PageSectionDto } from '@/lib/cms-types';
+import { PhoneInput } from '@/components/ui/phone-input';
 import { ContactSettingsDto } from '@/lib/api/cms';
 import { ScrollReveal } from '@/components/motion';
 import { CustomSelect } from '@/components/ui/custom-select';
@@ -835,12 +836,11 @@ export function BookingCalendarSection({ section, payload, contactSettings }: Bo
                           <label className="block font-medium text-[11px] text-neutral-700 dark:text-neutral-300 mb-1">
                             Phone / WhatsApp
                           </label>
-                          <input
-                            type="tel"
+                          <PhoneInput
+                            compact
                             value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
-                            placeholder="+1 (555) 019-2834"
-                            className="w-full h-8 sm:h-8.5 px-2.5 rounded-lg bg-[#f4f3ef] dark:bg-neutral-800/60 border border-neutral-200/80 dark:border-neutral-700 focus:bg-white dark:focus:bg-neutral-900 focus:outline-none focus:ring-1.5 focus:ring-[#d9287c]/50 text-neutral-900 dark:text-white text-xs transition-all"
+                            onChange={setPhone}
+                            placeholder="90991 00440"
                           />
                         </div>
                       </div>

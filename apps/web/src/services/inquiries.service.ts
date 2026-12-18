@@ -11,6 +11,11 @@ export interface SubmitInquiryPayload {
   urgencyTimeline?: string;
   ndaRequired?: boolean;
   recaptchaToken?: string;
+  formId?: string;
+  source?: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
 }
 
 export const inquiriesService = {
